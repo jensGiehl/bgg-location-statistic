@@ -206,7 +206,11 @@ class GenerationTest {
             assertTrue(chronicle.contains("class=\"month-cell low\" title=\"Juni 2022 · 1 Spieltag\""));
             assertTrue(chronicle.contains("<span>05.06.2022</span><strong>4 Partien</strong>"));
             assertTrue(chronicle.contains("class=\"month-cell empty\" title=\"Juni 2021 · 0 Spieltage\""));
-            assertTrue(section(html, "id=\"chronik\"").contains("<span>Zug um Zug</span><b>5×</b>"));
+            var locationChronicle = section(html, "id=\"chronik\"");
+            assertTrue(locationChronicle.contains("<span>Zug um Zug</span><b>5×</b>"));
+            var openYear = Pattern.compile("<details\\b[^>]*\\sopen\\b");
+            assertFalse(openYear.matcher(chronicle).find(), "Game chronicle has an open year");
+            assertFalse(openYear.matcher(locationChronicle).find(), "Location chronicle has an open year");
             var annualRow = Pattern.compile("<th scope=\"row\" data-sort-value=\"2022\">2022</th>.*?</tr>", Pattern.DOTALL)
                     .matcher(catanFrankenthal);
             assertTrue(annualRow.find());
