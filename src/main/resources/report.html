@@ -51,7 +51,8 @@
       <div class="metric" th:classappend="${play == null ? 'period-span' : ''}"><span>Zeitspanne</span><strong class="time-total" th:text="${report.span()}"></strong></div>
       <div class="metric text-break" th:if="${play != null}">
         <span>Längste Partie</span>
-        <strong class="time-total" th:text="${play.title()}"></strong>
+        <strong class="time-total"><a th:href="${play.playLink()}" th:text="${play.title()}"
+            th:remove="${play.playLink() == null ? 'tag' : 'none'}"></a></strong>
         <span th:text="${play.duration()}"></span>
       </div>
     </section>

@@ -135,15 +135,17 @@ class GenerationTest {
             var elsewhere = locationPage(index, "Anderswo", "Anderswo (A &amp; B) · Anderswo (Alt)");
             var unknownLocation = locationPage(index, "Ohne Ortsangabe", null);
             assertEquals(2, Pattern.compile("Längste Partie ·").matcher(index).results().count());
-            assertTrue(index.contains("Längste Partie · <strong>CATAN</strong> <span>(1 Stunde und 3 Minuten)</span>"));
-            assertTrue(index.contains("Längste Partie · <strong>CATAN</strong> <span>(1 Stunde und 40 Minuten)</span>"));
+            var frankenthalPlay = "<a href=\"https://boardgamegeek.com/play/details/102\">CATAN</a>";
+            var elsewherePlay = "<a href=\"https://boardgamegeek.com/play/details/103\">CATAN</a>";
+            assertTrue(index.contains("Längste Partie · <strong>" + frankenthalPlay + "</strong> <span>(1 Stunde und 3 Minuten)</span>"));
+            assertTrue(index.contains("Längste Partie · <strong>" + elsewherePlay + "</strong> <span>(1 Stunde und 40 Minuten)</span>"));
             assertFalse(Files.readString(unknownLocation).contains(">Längste Partie<"));
             assertTrue(Files.readString(unknownLocation).contains("Ohne Ort"));
             assertTrue(Files.readString(directory.resolve("assets/rundenbuch.css")).contains("--bs-primary:"));
             assertTrue(Files.isRegularFile(directory.resolve("assets/table-sort.js")));
 
             String html = Files.readString(frankenthal);
-            assertTrue(Pattern.compile("<span>Längste Partie</span>\\s*<strong class=\"time-total\">CATAN</strong>"
+            assertTrue(Pattern.compile("<span>Längste Partie</span>\\s*<strong class=\"time-total\">" + Pattern.quote(frankenthalPlay) + "</strong>"
                     + "\\s*<span>1 Stunde und 3 Minuten</span>").matcher(html).find());
             for (var value : List.of("01.04.2019", "05.06.2022", "3 Jahre, 2 Monate und 4 Tage",
                     "1 Tag, 2 Stunden und 48 Minuten", ">2020<", ">2021<", ">Jochen<", ">Torben<",
@@ -283,9 +285,22 @@ class GenerationTest {
         assertEquals(200, PieChart.slices(report).getFirst().width(), 0.0001);
     }
 
+    @Test
+    void showsLongestPlayAsTextWhenPlayIdIsMissing() throws IOException {
+        var date = LocalDate.of(2026, 1, 1);
+        var entry = new Report.Entry(null, date, 13, "CATAN", 1, 60, List.of());
+        var location = LocationReport.from("Spieleclub", List.of(), Report.from(List.of(entry), Map.of()));
+        var index = directory.resolve("index.html");
+        new ReportWriter().write(List.of(location), index, date, Set.of(), Set.of());
+
+        assertTrue(Files.readString(index).contains("Längste Partie · <strong>CATAN</strong>"));
+        assertTrue(Pattern.compile("Längste Partie</span>\\s*<strong class=\"time-total\">CATAN</strong>")
+                .matcher(Files.readString(directory.resolve(location.href()))).find());
+    }
+
     private Path locationPage(String index, String name, String originalNames) {
-        var match = Pattern.compile("<a class=\"location-card panel\" href=\"([^\"]+)\">\\s*<div[^>]*>\\s*<h2>"
-                + Pattern.quote(name) + "</h2>(?:\\s*<small class=\"location-card-original\">([^<]+)</small>)?\\s*</div>")
+        var match = Pattern.compile("<h2><a class=\"stretched-link\" href=\"([^\"]+)\">"
+                + Pattern.quote(name) + "</a></h2>(?:\\s*<small class=\"location-card-original\">([^<]+)</small>)?\\s*</div>")
                 .matcher(index);
         assertTrue(match.find(), name);
         assertEquals(originalNames, match.group(2), name);
