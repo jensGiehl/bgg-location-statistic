@@ -15,10 +15,13 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
@@ -28,10 +31,10 @@ class GenerationTest {
     @TempDir Path directory;
 
     @Test
-    void generatesLinkedReportsForAllLocationsUsingSpringSettings() throws Exception {
+    void generatesLinkedReportsForActiveLocationsWithMultiplePlayDays() throws Exception {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         var pages = new AtomicInteger();
-        var coverRequests = new AtomicInteger();
+        var coverRequests = new ConcurrentLinkedQueue<String>();
         server.createContext("/plays", exchange -> {
             var query = exchange.getRequestURI().getQuery();
             if (!query.contains("username=JensG") || !"Bearer test-token".equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
@@ -52,22 +55,32 @@ class GenerationTest {
                       <item objectid="13" name="CATAN"/></play>
                     <play date="2022-06-05" quantity="5" length="50" location="Frankenthal (Jochen)">
                       <item objectid="9209" name="Zug um Zug"/><players><player name="Anna &amp; Co."/><player name="Tim"/></players></play>
-                    <play id="103" date="1998-12-31" quantity="1" length="100" location="Anderswo">
+                    <play id="103" date="1998-12-31" quantity="1" length="100" location="Anderswo (Alt)">
+                      <item objectid="13" name="CATAN"/></play>
+                    <play id="107" date="2022-06-05" quantity="1" location="Anderswo">
                       <item objectid="13" name="CATAN"/></play>
                     <play date="2022-01-01">
+                      <item objectid="999" name="Ohne Ort"/></play>
+                    <play date="2022-06-05" location=" ">
                       <item objectid="999" name="Ohne Ort"/></play>
                     """ : query.contains("page=2") ? """
                     <play id="102" date="2019-04-01" quantity="1" length="63" location="Frankenthal (Jochen)">
                       <item objectid="13" name="CATAN"/><players><player name="Jens G."/><player username="Lea"/><player name="Tim" win="1"/></players></play>
                     <play id="104" date="2020-04-01" quantity="1" location="Frankenthal (Ellen &amp; Jochen)">
                       <item objectid="13" name="CATAN"/></play>
+                    <play id="108" date="2022-06-04" location="Pausiert seit einem Jahr">
+                      <item objectid="501" name="Alte Partie"/></play>
+                    <play id="109" date="2022-01-02" location="Pausiert seit einem Jahr">
+                      <item objectid="501" name="Alte Partie"/></play>
+                    <play id="110" date="2022-06-05" quantity="2" location="Nur ein Spieltag">
+                      <item objectid="502" name="Einmaliges Treffen"/></play>
+                    <play id="111" date="2022-06-05" location="Nur ein Spieltag">
+                      <item objectid="502" name="Einmaliges Treffen"/></play>
                     """ : "";
             xml(exchange, "<plays>" + plays + "</plays>");
         });
         server.createContext("/thing", exchange -> {
-            if (exchange.getRequestURI().getQuery().contains("id=13,999,9209")) {
-                coverRequests.incrementAndGet();
-            }
+            coverRequests.add(exchange.getRequestURI().getQuery());
             xml(exchange, """
                     <items><item type="boardgame" id="13"><image>https://cf.geekdo-images.com/W3Bsga_uLP9kO91gZ7H8yw__medium/img/GgwxbZQYfLsZoj_rjx0SAhLVzcE=/fit-in/500x500/filters:no_upscale():strip_icc()/pic2419375.jpg</image></item>
                     <item type="boardgame" id="9209"><thumbnail>https://cf.geekdo-images.com/ZWJg0dCdrWHxVnc0eFXK8w__listitem/img/hhKjqlG2YPBrSOde9GUfMar11bc=/fit-in/175x175/filters:strip_icc()/pic38668.jpg</thumbnail></item></items>
@@ -77,18 +90,29 @@ class GenerationTest {
         try {
             var config = BggClientConfig.builder().apiKey("test-token")
                     .baseUri(URI.create("http://127.0.0.1:" + server.getAddress().getPort())).build();
-            var startDate = LocalDate.now(ZoneId.of("Europe/Berlin"));
+            var clock = Clock.fixed(Instant.parse("2023-06-03T22:30:00Z"), ZoneId.of("Europe/Berlin"));
             var page = directory.resolve("Ortsindex #1.html");
             try (var context = new SpringApplicationBuilder(RundenbuchApplication.class)
-                    .initializers(application -> ((GenericApplicationContext) application).registerBean("fixtureClient",
-                            BggClient.class, () -> BggClient.builder().config(config).build(), bean -> bean.setPrimary(true)))
-                    .run("--bgg.output=" + page, "--bgg.api-key=test-token", "--bgg.names.[Jens G.]=Jens")) {
+                    .initializers(application -> {
+                        var beans = (GenericApplicationContext) application;
+                        beans.registerBean("fixtureClient", BggClient.class,
+                                () -> BggClient.builder().config(config).build(), bean -> bean.setPrimary(true));
+                        beans.registerBean("fixtureClock", Clock.class, () -> clock, bean -> bean.setPrimary(true));
+                    })
+                    .run("--bgg.output=" + page, "--bgg.api-key=test-token", "--bgg.names.[Jens G.]=Jens",
+                            "--bgg.locations.[Anderswo (Alt)]=Anderswo")) {
                 assertEquals("JensG", context.getBean(ReportSettings.class).username());
             }
             assertEquals(3, pages.get());
-            assertEquals(1, coverRequests.get());
+            assertEquals(1, coverRequests.size());
+            assertTrue(List.of(coverRequests.element().split("&")).contains("id=13,999,9209"));
             String index = Files.readString(page);
-            assertFalse(index.contains("Frankenthal (Jochen)"));
+            for (var hidden : List.of("Frankenthal (Jochen)", "Anderswo (Alt)", "Pausiert seit einem Jahr", "Nur ein Spieltag")) {
+                assertFalse(index.contains(hidden), hidden);
+            }
+            try (var generatedLocations = Files.list(directory.resolve("orte"))) {
+                assertEquals(3, generatedLocations.count());
+            }
             var frankenthal = locationPage(index, "Frankenthal (Ellen &amp; Jochen)");
             var elsewhere = locationPage(index, "Anderswo");
             var unknownLocation = locationPage(index, "Ohne Ortsangabe");
@@ -164,7 +188,8 @@ class GenerationTest {
             assertEquals(2, Pattern.compile("class=\"detail-team\"").matcher(catanFrankenthal).results().count());
             assertFalse(catanFrankenthal.contains("/play/details/103"));
             assertTrue(catanElsewhere.contains("/play/details/103"));
-            assertTrue(catanElsewhere.contains("31.12.1998") && catanElsewhere.contains("Längste Pause</span><strong>-</strong>"));
+            assertTrue(catanElsewhere.contains("/play/details/107"));
+            assertTrue(catanElsewhere.contains("31.12.1998 bis 05.06.2022"));
             assertFalse(catanElsewhere.contains("/play/details/101"));
             assertFalse(ticketToRide.contains("/play/details/"));
             assertTrue(catanFrankenthal.contains("href=\"index.html\">Zum Ortsbericht</a>"));
@@ -172,8 +197,7 @@ class GenerationTest {
             assertTrue(catanFrankenthal.contains("href=\"../../assets/rundenbuch.css\""));
             var dateTag = Pattern.compile("Generiert am <time datetime=\"([0-9-]+)\">").matcher(index);
             assertTrue(dateTag.find());
-            var generationDate = LocalDate.parse(dateTag.group(1));
-            assertFalse(generationDate.isBefore(startDate) || generationDate.isAfter(LocalDate.now(ZoneId.of("Europe/Berlin"))));
+            assertEquals("2023-06-04", dateTag.group(1));
             for (var generated : List.of(html, catanFrankenthal, catanElsewhere, ticketToRide)) {
                 assertTrue(generated.contains(dateTag.group()));
             }
@@ -185,8 +209,8 @@ class GenerationTest {
     @Test
     void rendersAnEmptySelectionAndSingleGameChart() throws IOException {
         var output = directory.resolve("empty.html");
-        new ReportWriter().write(List.of(), output);
-        assertTrue(Files.readString(output).contains("keine Partien eingetragen"));
+        new ReportWriter().write(List.of(), output, LocalDate.of(2023, 6, 4));
+        assertTrue(Files.readString(output).contains("keinen Spielort mit mindestens zwei Spieltagen"));
         var entry = new Report.Entry(null, LocalDate.parse("2026-01-01"), 13, "CATAN", 3, 0,
                 List.of(new Report.Participant("Jochen", false, List.of())));
         var report = Report.from(List.of(entry), Map.of());

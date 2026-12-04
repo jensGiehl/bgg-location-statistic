@@ -1,6 +1,6 @@
 # Rundenbuch
 
-Rundenbuch erzeugt aus den BoardGameGeek-Plays eines Benutzers eine mobile Statistik-Website. Die Startseite `target/pages/index.html` verlinkt alle Spielorte. Jeder Ort hat einen eigenen Bericht mit Kreisdiagramm, Spieletabelle, Spielrunde und Chronik. Für jedes Spiel am jeweiligen Ort gibt es eine Detailseite mit Diagrammen, Dauerstatistiken und Links zu den protokollierten Partien auf BoardGameGeek. Das Generierungsdatum steht im Footer jeder Seite.
+Rundenbuch erzeugt aus den BoardGameGeek-Plays eines Benutzers eine mobile Statistik-Website. Die Startseite `target/pages/index.html` verlinkt Spielorte mit mindestens zwei verschiedenen Spieltagen, deren letzte Partie weniger als ein Jahr zurückliegt. Jeder dieser Orte hat einen eigenen Bericht mit Kreisdiagramm, Spieletabelle, Spielrunde und Chronik. Für jedes Spiel am jeweiligen Ort gibt es eine Detailseite mit Diagrammen, Dauerstatistiken und Links zu den protokollierten Partien auf BoardGameGeek. Das Generierungsdatum steht im Footer jeder Seite.
 
 Die UTF-8-Ausgabe lässt sich direkt im Browser öffnen. Alle Seiten nutzen eine gemeinsame CSS-Datei mit Bootstrap aus dem WebJar. Spielcover lädt der Browser von BoardGameGeek. Beim Kopieren der Website den gesamten Ausgabeordner mit `assets/` und `orte/` übernehmen.
 
@@ -48,7 +48,7 @@ java -jar target/bgg-location-overview.jar --bgg.username=JensG "--bgg.names.[Je
 
 ## Was gezählt wird
 
-- Der Generator liest alle Play-Seiten und gruppiert die Partien nach dem gemappten Ortsnamen. Mehrere Originalnamen mit demselben Ziel bilden einen gemeinsamen Ortsbericht. Partien ohne Ort erscheinen unter **Ohne Ortsangabe**.
+- Der Generator liest alle Play-Seiten und gruppiert die Partien nach dem gemappten Ortsnamen. Mehrere Originalnamen mit demselben Ziel bilden einen gemeinsamen Ort. Partien ohne Ort werden unter **Ohne Ortsangabe** zusammengefasst. Die Ortsfilter gelten für diese Gruppen am Tag der Generierung in der Zeitzone `Europe/Berlin`.
 - Jeder Ortsbericht zeigt den ersten und letzten Spieltag sowie die Zeitspanne dazwischen. Mehrere Einträge am selben Datum zählen als ein Spieltag.
 - Die Spieleliste ist nach Anzahl der Spieltage absteigend sortiert. Bei Gleichstand entscheidet der Spieltitel. Pro Spiel stehen dort das erste und letzte Partiedatum und die längste Pause zwischen zwei aufeinanderfolgenden Partien an diesem Ort. Hat ein Spiel nur einen Spieltag, steht bei der längsten Pause `-`.
 - Für Partien und Teilnahmen zählt die BGG-Menge `quantity`. Die protokollierte Dauer `length` wird als Gesamtzeit des jeweiligen Eintrags einmal addiert. Fehlende Minuten zählen als null. Spieleliste und Kreisdiagramm zählen je BGG-Spiel-ID die verschiedenen Spieltage. Wurden an einem Datum mehrere Spiele gespielt, zählt das Datum im Diagramm einmal je Spiel. Die Mitte zeigt die Summe dieser Spieltage.

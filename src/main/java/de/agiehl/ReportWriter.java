@@ -13,7 +13,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -34,12 +33,11 @@ final class ReportWriter {
         }
     }
 
-    void write(List<LocationReport> locations, Path output) throws IOException {
+    void write(List<LocationReport> locations, Path output, LocalDate date) throws IOException {
         var resolver = new ClassLoaderTemplateResolver();
         resolver.setCharacterEncoding(StandardCharsets.UTF_8.name());
         var engine = new TemplateEngine();
         engine.setTemplateResolver(resolver);
-        var date = LocalDate.now(ZoneId.of("Europe/Berlin"));
         var index = output.toAbsolutePath().normalize();
         var directory = index.getParent();
         var indexHref = "../../" + URLEncoder.encode(index.getFileName().toString(), StandardCharsets.UTF_8).replace("+", "%20");

@@ -26,7 +26,7 @@
       <span class="chip chip-one"></span><span class="chip chip-two"></span>
     </div>
   </section>
-  <p class="empty-message" th:if="${locations.isEmpty()}">Bei BoardGameGeek sind keine Partien eingetragen.</p>
+  <p class="empty-message" th:if="${locations.isEmpty()}">Es gibt keinen Spielort mit mindestens zwei Spieltagen, dessen letzte Partie weniger als ein Jahr zurückliegt.</p>
   <ul class="locations-list" role="list" th:unless="${locations.isEmpty()}">
     <li th:each="location : ${locations}">
       <a class="location-card panel" th:href="${location.href()}">

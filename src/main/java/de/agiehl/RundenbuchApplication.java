@@ -7,6 +7,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+
 @SpringBootApplication
 @EnableConfigurationProperties(ReportSettings.class)
 public class RundenbuchApplication {
@@ -23,11 +27,17 @@ public class RundenbuchApplication {
     }
 
     @Bean
-    CommandLineRunner generate(ReportSettings settings, BggClient client) {
+    Clock reportClock() {
+        return Clock.system(ZoneId.of("Europe/Berlin"));
+    }
+
+    @Bean
+    CommandLineRunner generate(ReportSettings settings, BggClient client, Clock reportClock) {
         return args -> {
+            var generationDate = LocalDate.now(reportClock);
             var source = new PlaySource(client);
-            var locations = source.load(settings);
-            new ReportWriter().write(locations, settings.output());
+            var locations = source.load(settings, generationDate);
+            new ReportWriter().write(locations, settings.output(), generationDate);
         };
     }
 }

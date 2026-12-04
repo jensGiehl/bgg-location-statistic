@@ -24,7 +24,7 @@ final class PlaySource {
         this.client = client;
     }
 
-    List<LocationReport> load(ReportSettings settings) {
+    List<LocationReport> load(ReportSettings settings, LocalDate generationDate) {
         var request = PlaysRequest.builder().username(settings.username()).build();
         var byLocation = new HashMap<String, List<Report.Entry>>();
         client.plays().items(request).forEach(play -> {
@@ -33,6 +33,8 @@ final class PlaySource {
             byLocation.computeIfAbsent(location.isBlank() ? "" : location, key -> new ArrayList<>())
                     .add(entry(play, settings.names()));
         });
+        var cutoff = generationDate.minusYears(1);
+        byLocation.values().removeIf(plays -> !isVisible(plays, cutoff));
         var covers = covers(byLocation.values().stream().flatMap(List::stream)
                 .map(Report.Entry::gameId).distinct().sorted().toList());
         var german = Collator.getInstance(Locale.GERMAN);
@@ -40,6 +42,12 @@ final class PlaySource {
                 .map(group -> LocationReport.from(group.getKey(), Report.from(group.getValue(), covers)))
                 .sorted(Comparator.comparing(LocationReport::name, german).thenComparing(LocationReport::href))
                 .toList();
+    }
+
+    private static boolean isVisible(List<Report.Entry> plays, LocalDate cutoff) {
+        var firstDate = plays.getFirst().date();
+        return plays.stream().anyMatch(play -> !firstDate.equals(play.date()))
+                && plays.stream().anyMatch(play -> play.date().isAfter(cutoff));
     }
 
     private static Report.Entry entry(Play play, Map<String, String> aliases) {
