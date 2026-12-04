@@ -165,8 +165,8 @@ class GenerationTest {
             String catanFrankenthal = Files.readString(frankenthal.resolveSibling("spiel-13.html"));
             String catanElsewhere = Files.readString(elsewhere.resolveSibling("spiel-13.html"));
             String ticketToRide = Files.readString(frankenthal.resolveSibling("spiel-9209.html"));
-            assertTrue(catanFrankenthal.contains("Partien nach Jahren"));
-            assertTrue(catanFrankenthal.contains("Spieltage nach Jahren"));
+            assertTrue(catanFrankenthal.contains(">Partien</th>"));
+            assertTrue(catanFrankenthal.contains(">Spieltage</th>"));
             assertTrue(catanFrankenthal.contains("src=\"../../assets/table-sort.js\""));
             assertTrue(catanFrankenthal.contains("aria-sort=\"ascending\">Jahr</th>"));
             var annualRow = Pattern.compile("<th scope=\"row\" data-sort-value=\"2022\">2022</th>.*?</tr>", Pattern.DOTALL)

@@ -45,6 +45,7 @@
   box-shadow: .4rem .5rem 0 #f3ce8539, 0 .75rem 2rem #10281c65;
 }
 .detail-panel { padding: clamp(1rem, 3vw, 1.65rem); }
+.detail-year-panel { overflow: hidden; }
 .detail-bars { display: grid; gap: .85rem; list-style: none; margin: 0; padding: 0; }
 .detail-bar-header, .detail-pause, .detail-entry-header {
   display: flex;
@@ -60,20 +61,25 @@
 :is(.detail-bars, .detail-year-table) meter::-moz-meter-bar { background: #386652; border-radius: 1rem; }
 :is(.detail-player-bars meter, .detail-year-table .detail-played-days-bar)::-webkit-meter-optimum-value { background: #9c621d; }
 :is(.detail-player-bars meter, .detail-year-table .detail-played-days-bar)::-moz-meter-bar { background: #9c621d; }
-.detail-year-table { width: 100%; table-layout: fixed; font-size: .875rem; }
-.detail-year-table :is(th,td) { vertical-align: baseline; padding: .5rem .35rem; }
-.detail-year-table :is(th,td):first-child { width: 3.2rem; padding-left: 0; }
-.detail-year-table :is(th,td):last-child { padding-right: 0; }
-.detail-year-table thead th { font-size: .8125rem; color: var(--muted); }
-.detail-year-table tbody th { font-variant-numeric: tabular-nums; }
-.detail-year-table tbody tr { border-top: 1px solid var(--rule); }
+.detail-year-table { width: 100%; table-layout: fixed; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.detail-year-table thead { background: var(--table-heading); }
+.detail-year-table thead th { padding: .4rem .1rem; color: var(--forest); }
+.detail-year-table thead th:first-child { width: 5rem; padding-left: .5rem; }
+.detail-year-table thead th:last-child { padding-right: .5rem; }
+.detail-year-table thead button { max-width: 100%; padding-inline: .4rem; }
+.detail-year-table tbody tr { border-top: 1px solid var(--table-divider); }
+.detail-year-table tbody tr:nth-child(even) { background: var(--table-stripe); }
+.detail-year-table tbody :is(th, td) { vertical-align: baseline; padding: .65rem .6rem; }
+.detail-year-table tbody th { padding-left: 1rem; font-weight: 700; }
+.detail-year-table tbody td:last-child { padding-right: 1rem; }
 .detail-win-count, .detail-entry-meta { color: var(--muted); font-size: .875rem; }
 .detail-win-count { display: block; margin-top: .2rem; }
 .detail-pause {
   flex-wrap: wrap;
-  margin: 1.2rem 0 0;
-  padding-top: .8rem;
-  border-top: 1px solid var(--rule);
+  margin: 0;
+  padding: .8rem 1rem;
+  border-top: 1px solid var(--table-divider);
+  background: #f0f2e8;
   font-size: .9rem;
 }
 .detail-pause span { color: var(--muted); }

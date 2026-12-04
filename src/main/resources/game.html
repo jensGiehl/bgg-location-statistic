@@ -39,12 +39,12 @@
   <div class="detail-stats">
     <section class="section-block" aria-labelledby="jahre">
       <h2 id="jahre">Jahresverlauf</h2>
-      <div class="panel detail-panel">
+      <div class="panel detail-year-panel">
         <table class="detail-year-table" aria-labelledby="jahre" data-sortable>
           <thead><tr>
             <th scope="col" data-sort-type="number" aria-sort="ascending">Jahr</th>
-            <th scope="col" data-sort-type="number">Partien nach Jahren</th>
-            <th scope="col" data-sort-type="number">Spieltage nach Jahren</th>
+            <th scope="col" data-sort-type="number">Partien</th>
+            <th scope="col" data-sort-type="number">Spieltage</th>
           </tr></thead>
           <tbody><tr th:each="year : ${details.years()}">
             <th scope="row" th:attr="data-sort-value=${year.number()}" th:text="${year.number()}"></th>
