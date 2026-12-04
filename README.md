@@ -18,7 +18,7 @@ Der Workflow ist jeden Freitag für **05:17 Uhr deutscher Ortszeit** (`Europe/Be
 | `BGG_USERNAME` | Optionaler BGG-Benutzer, standardmäßig `JensG` |
 | `BGG_CONFIG_JSON` | Optionale Spring-Konfiguration für zusätzliche Spieler- und Ortsnamen |
 
-In `src/main/resources/application.yaml` stehen die Mappings `bgg.names` und `bgg.locations`. Standardmäßig wird `Frankenthal (Jochen)` als `Frankenthal (Ellen & Jochen)` angezeigt. Weitere Werte können über `BGG_CONFIG_JSON` ergänzt werden. Die eckigen Klammern erhalten Leerzeichen, Großschreibung und Satzzeichen im Originalnamen.
+In `src/main/resources/application.yaml` stehen die Mappings `bgg.names` und `bgg.locations`. So erscheint `Frankenthal (bei uns)` als **🏠 Home** und `Remote` als **Boardgamearena**. Auf der Übersicht stehen abweichende Originalnamen aus BoardGameGeek in kleiner Schrift unter dem Anzeigenamen. Weitere Werte können über `BGG_CONFIG_JSON` ergänzt werden. Die eckigen Klammern erhalten Leerzeichen, Großschreibung und Satzzeichen im Originalnamen.
 
 ```json
 {"bgg":{"names":{"[Jens G.]":"Jens"},"locations":{"[Alter Spieleclub]":"Spieleclub"}}}

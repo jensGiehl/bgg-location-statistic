@@ -11,14 +11,22 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Gatherers;
 
 final class PlaySource {
     private final BggClient client;
+
+    private record LocationPlays(List<Report.Entry> entries, Set<String> originalNames) {
+        LocationPlays() {
+            this(new ArrayList<>(), new HashSet<>());
+        }
+    }
 
     PlaySource(BggClient client) {
         this.client = client;
@@ -26,20 +34,27 @@ final class PlaySource {
 
     List<LocationReport> load(ReportSettings settings, LocalDate generationDate) {
         var request = PlaysRequest.builder().username(settings.username()).build();
-        var byLocation = new HashMap<String, List<Report.Entry>>();
+        var byLocation = new HashMap<String, LocationPlays>();
         client.plays().items(request).forEach(play -> {
             var rawLocation = Objects.toString(play.getLocation(), "");
             var location = settings.locations().getOrDefault(rawLocation, rawLocation);
-            byLocation.computeIfAbsent(location.isBlank() ? "" : location, key -> new ArrayList<>())
-                    .add(entry(play, settings.names()));
+            var group = byLocation.computeIfAbsent(location.isBlank() ? "" : location, key -> new LocationPlays());
+            group.entries().add(entry(play, settings.names()));
+            if (!rawLocation.isBlank() && !rawLocation.equals(location)) {
+                group.originalNames().add(rawLocation);
+            }
         });
         var cutoff = generationDate.minusYears(1);
-        byLocation.values().removeIf(plays -> !isVisible(plays, cutoff));
-        var covers = covers(byLocation.values().stream().flatMap(List::stream)
+        byLocation.values().removeIf(group -> !isVisible(group.entries(), cutoff));
+        var covers = covers(byLocation.values().stream().flatMap(group -> group.entries().stream())
                 .map(Report.Entry::gameId).distinct().sorted().toList());
         var german = Collator.getInstance(Locale.GERMAN);
         return byLocation.entrySet().stream()
-                .map(group -> LocationReport.from(group.getKey(), Report.from(group.getValue(), covers)))
+                .map(group -> {
+                    var plays = group.getValue();
+                    var originalNames = plays.originalNames().stream().sorted(german).toList();
+                    return LocationReport.from(group.getKey(), originalNames, Report.from(plays.entries(), covers));
+                })
                 .sorted(Comparator.comparing(LocationReport::name, german).thenComparing(LocationReport::href))
                 .toList();
     }

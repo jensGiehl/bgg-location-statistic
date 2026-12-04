@@ -57,7 +57,7 @@ class GenerationTest {
                       <item objectid="9209" name="Zug um Zug"/><players><player name="Anna &amp; Co."/><player name="Tim"/></players></play>
                     <play id="103" date="1998-12-31" quantity="1" length="100" location="Anderswo (Alt)">
                       <item objectid="13" name="CATAN"/></play>
-                    <play id="107" date="2022-06-05" quantity="1" location="Anderswo">
+                    <play id="107" date="2022-06-05" quantity="1" location="Anderswo (A &amp; B)">
                       <item objectid="13" name="CATAN"/></play>
                     <play date="2022-01-01">
                       <item objectid="999" name="Ohne Ort"/></play>
@@ -100,22 +100,33 @@ class GenerationTest {
                         beans.registerBean("fixtureClock", Clock.class, () -> clock, bean -> bean.setPrimary(true));
                     })
                     .run("--bgg.output=" + page, "--bgg.api-key=test-token", "--bgg.names.[Jens G.]=Jens",
-                            "--bgg.locations.[Anderswo (Alt)]=Anderswo")) {
-                assertEquals("JensG", context.getBean(ReportSettings.class).username());
+                            "--bgg.locations.[Anderswo (Alt)]=Anderswo", "--bgg.locations.[Anderswo (A & B)]=Anderswo")) {
+                var settings = context.getBean(ReportSettings.class);
+                assertEquals("JensG", settings.username());
+                Map.of(
+                        "DM Headquarter (Karlsruhe)", "DM Karlsruhe",
+                        "Einhausen (Mehlhorn)", "Einhausen",
+                        "Ellwangen (Carl & Verena)", "Ellwangen",
+                        "Frankenthal (bei uns)", "🏠 Home",
+                        "Hassloch (Markerud)", "Haßloch",
+                        "Karlsruhe (Jan Baumann)", "Karlsruhe",
+                        "Lampertheim (Chris + Nina)", "Lampertheim",
+                        "Remote", "Boardgamearena"
+                ).forEach((original, name) -> assertEquals(name, settings.locations().get(original), original));
             }
             assertEquals(3, pages.get());
             assertEquals(1, coverRequests.size());
             assertTrue(List.of(coverRequests.element().split("&")).contains("id=13,999,9209"));
             String index = Files.readString(page);
-            for (var hidden : List.of("Frankenthal (Jochen)", "Anderswo (Alt)", "Pausiert seit einem Jahr", "Nur ein Spieltag")) {
+            for (var hidden : List.of("Pausiert seit einem Jahr", "Nur ein Spieltag")) {
                 assertFalse(index.contains(hidden), hidden);
             }
             try (var generatedLocations = Files.list(directory.resolve("orte"))) {
                 assertEquals(3, generatedLocations.count());
             }
-            var frankenthal = locationPage(index, "Frankenthal (Ellen &amp; Jochen)");
-            var elsewhere = locationPage(index, "Anderswo");
-            var unknownLocation = locationPage(index, "Ohne Ortsangabe");
+            var frankenthal = locationPage(index, "Frankenthal (Ellen &amp; Jochen)", "Frankenthal (Jochen)");
+            var elsewhere = locationPage(index, "Anderswo", "Anderswo (A &amp; B) · Anderswo (Alt)");
+            var unknownLocation = locationPage(index, "Ohne Ortsangabe", null);
             assertTrue(Files.readString(unknownLocation).contains("Ohne Ort"));
             assertTrue(Files.readString(directory.resolve("assets/rundenbuch.css")).contains("--bs-primary:"));
             assertTrue(Files.isRegularFile(directory.resolve("assets/table-sort.js")));
@@ -232,10 +243,12 @@ class GenerationTest {
         assertEquals(200, PieChart.slices(report).getFirst().width(), 0.0001);
     }
 
-    private Path locationPage(String index, String name) {
-        var match = Pattern.compile("<a class=\"location-card panel\" href=\"([^\"]+)\">\\s*<h2>"
-                + Pattern.quote(name) + "</h2>").matcher(index);
+    private Path locationPage(String index, String name, String originalNames) {
+        var match = Pattern.compile("<a class=\"location-card panel\" href=\"([^\"]+)\">\\s*<div[^>]*>\\s*<h2>"
+                + Pattern.quote(name) + "</h2>(?:\\s*<small class=\"location-card-original\">([^<]+)</small>)?\\s*</div>")
+                .matcher(index);
         assertTrue(match.find(), name);
+        assertEquals(originalNames, match.group(2), name);
         return directory.resolve(match.group(1));
     }
 
