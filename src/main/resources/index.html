@@ -28,7 +28,7 @@
   </section>
   <p class="empty-message" th:if="${locations.isEmpty()}">Es gibt keinen Spielort mit mindestens zwei Spieltagen, dessen letzte Partie weniger als ein Jahr zurückliegt.</p>
   <ul class="locations-list" role="list" th:unless="${locations.isEmpty()}">
-    <li th:each="location : ${locations}">
+    <li th:each="location : ${locations}" th:with="play=${location.report().longestPlay()}">
       <a class="location-card panel" th:href="${location.href()}">
         <div>
           <h2 th:text="${location.name()}"></h2>
@@ -40,6 +40,9 @@
           <span><strong th:text="${location.rounds()}"></strong> <span th:text="${location.rounds() == 1 ? 'Partie' : 'Partien'}"></span></span>
           <span><strong th:text="${location.playedDays()}"></strong> <span th:text="${location.playedDays() == 1 ? 'Spieltag' : 'Spieltage'}"></span></span>
           <span><strong th:text="${location.gameCount()}"></strong> <span th:text="${location.gameCount() == 1 ? 'Spiel' : 'Spiele'}"></span></span>
+          <span class="w-100 text-break" th:if="${play != null}">
+            Längste Partie · <strong th:text="${play.title()}"></strong> <span th:text="|(${play.duration()})|"></span>
+          </span>
         </span>
       </a>
     </li>

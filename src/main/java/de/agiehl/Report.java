@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public record Report(List<Game> games, List<Person> people, List<Timeline.Year> years, long rounds,
-                     long minutes, int playedDays, String firstDate, String lastDate, String span) {
+                     long minutes, int playedDays, String firstDate, String lastDate, String span, Entry longestPlay) {
     public record Participant(String name, boolean won, List<String> teams) {
         Participant merge(Participant other) {
             var combinedTeams = Stream.concat(teams.stream(), other.teams().stream()).distinct().toList();
@@ -27,6 +27,10 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
 
     public record Entry(Integer playId, LocalDate date, int gameId, String title, int quantity, int minutes,
                         List<Participant> participants) {
+        boolean isTimedSinglePlay() {
+            return quantity == 1 && minutes > 0;
+        }
+
         public String roundsLabel() {
             return Formats.unit(quantity, "Partie", "Partien");
         }
@@ -72,7 +76,7 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
 
     static Report from(List<Entry> entries, Map<Integer, String> covers) {
         if (entries.isEmpty()) {
-            return new Report(List.of(), List.of(), List.of(), 0, 0, 0, "", "", "");
+            return new Report(List.of(), List.of(), List.of(), 0, 0, 0, "", "", "", null);
         }
         var byGame = entries.stream().collect(Collectors.groupingBy(Entry::gameId));
         var games = byGame.entrySet().stream().map(group -> {
@@ -88,9 +92,13 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
         var days = entries.stream().collect(Collectors.groupingBy(Entry::date, TreeMap::new, Collectors.toList()));
         var first = days.firstKey();
         var last = days.lastKey();
+        var longestPlay = entries.stream().filter(Entry::isTimedSinglePlay)
+                .max(Comparator.comparingInt(Entry::minutes).thenComparing(Entry::date)
+                        .thenComparing(Entry::title, Comparator.reverseOrder()))
+                .orElse(null);
         return new Report(games, people(entries), Timeline.build(days, covers), count(entries),
                 games.stream().mapToLong(Game::minutes).sum(), days.size(),
-                Formats.date(first), Formats.date(last), Formats.period(Period.between(first, last)));
+                Formats.date(first), Formats.date(last), Formats.period(Period.between(first, last)), longestPlay);
     }
 
     private static Pause longestPause(List<LocalDate> dates) {

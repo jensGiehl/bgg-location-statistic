@@ -45,10 +45,15 @@
       <div class="metric"><span>Verschiedene Spiele</span><strong th:text="${report.games().size()}"></strong></div>
       <div class="metric"><span>Erfasste Spielzeit</span><strong class="time-total" th:text="${report.duration()}"></strong></div>
     </section>
-    <section class="metrics" aria-label="Zeitraum der Spieleabende">
+    <section class="metrics" aria-label="Zeitraum und längste Partie" th:with="play=${report.longestPlay()}">
       <div class="metric"><span>Von</span><strong class="time-total" th:text="${report.firstDate()}"></strong></div>
       <div class="metric"><span>Bis</span><strong class="time-total" th:text="${report.lastDate()}"></strong></div>
-      <div class="metric period-span"><span>Zeitspanne</span><strong class="time-total" th:text="${report.span()}"></strong></div>
+      <div class="metric" th:classappend="${play == null ? 'period-span' : ''}"><span>Zeitspanne</span><strong class="time-total" th:text="${report.span()}"></strong></div>
+      <div class="metric text-break" th:if="${play != null}">
+        <span>Längste Partie</span>
+        <strong class="time-total" th:text="${play.title()}"></strong>
+        <span th:text="${play.duration()}"></span>
+      </div>
     </section>
     <section class="section-block" id="spiele">
       <h2>Auf dem Spieltisch</h2>

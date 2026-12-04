@@ -134,11 +134,17 @@ class GenerationTest {
             var frankenthal = locationPage(index, "Frankenthal (Ellen &amp; Jochen)", "Frankenthal (Jochen)");
             var elsewhere = locationPage(index, "Anderswo", "Anderswo (A &amp; B) · Anderswo (Alt)");
             var unknownLocation = locationPage(index, "Ohne Ortsangabe", null);
+            assertEquals(2, Pattern.compile("Längste Partie ·").matcher(index).results().count());
+            assertTrue(index.contains("Längste Partie · <strong>CATAN</strong> <span>(1 Stunde und 3 Minuten)</span>"));
+            assertTrue(index.contains("Längste Partie · <strong>CATAN</strong> <span>(1 Stunde und 40 Minuten)</span>"));
+            assertFalse(Files.readString(unknownLocation).contains(">Längste Partie<"));
             assertTrue(Files.readString(unknownLocation).contains("Ohne Ort"));
             assertTrue(Files.readString(directory.resolve("assets/rundenbuch.css")).contains("--bs-primary:"));
             assertTrue(Files.isRegularFile(directory.resolve("assets/table-sort.js")));
 
             String html = Files.readString(frankenthal);
+            assertTrue(Pattern.compile("<span>Längste Partie</span>\\s*<strong class=\"time-total\">CATAN</strong>"
+                    + "\\s*<span>1 Stunde und 3 Minuten</span>").matcher(html).find());
             for (var value : List.of("01.04.2019", "05.06.2022", "3 Jahre, 2 Monate und 4 Tage",
                     "1 Tag, 2 Stunden und 48 Minuten", ">2020<", ">2021<", ">Jochen<", ">Torben<",
                     ">Jens<", "Anna &amp; Co.", ">Lea<", ">11</strong>", ">3</strong>", "url(#slice-0)", "<image",

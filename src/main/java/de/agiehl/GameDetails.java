@@ -91,7 +91,7 @@ public record GameDetails(Report.Game game, String averageDuration, DurationStat
                 .summaryStatistics();
         String averageDuration = durations.getCount() > 0
                 ? Formats.duration(Math.round(durations.getAverage())) : "–";
-        var singleRoundMinutes = entries.stream().filter(entry -> entry.quantity() == 1 && entry.minutes() > 0)
+        var singleRoundMinutes = entries.stream().filter(Report.Entry::isTimedSinglePlay)
                 .mapToLong(Report.Entry::minutes).sorted().toArray();
         var dayMinutes = timedDays.stream().mapToLong(PlayedDay::minutes).sorted().toArray();
         return new GameDetails(game, averageDuration, durationStats(singleRoundMinutes), durationStats(dayMinutes),
