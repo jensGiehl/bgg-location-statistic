@@ -132,12 +132,18 @@ class GenerationTest {
             assertTrue(html.contains("<span>Zeitspanne</span><strong class=\"time-total\">3 Jahre, 2 Monate und 4 Tage</strong>"));
             assertTrue(html.contains("src=\"../../assets/table-sort.js\""));
             assertTrue(html.contains("aria-sort=\"descending\">Spieltage</th>"));
+            assertTrue(html.contains("data-sort-type=\"number\">Partien</th>"));
             int firstGame = html.indexOf("href=\"spiel-13.html\">CATAN</a>");
             int secondGame = html.indexOf("href=\"spiel-9209.html\">Zug um Zug</a>");
             assertTrue(firstGame >= 0 && secondGame > firstGame);
-            assertTrue(html.substring(firstGame, secondGame).contains("data-sort-value=\"795\""));
-            assertTrue(html.substring(secondGame, html.indexOf("</tr>", secondGame))
-                    .contains("Längste Pause</span><span>-</span>"));
+            var firstGameRow = html.substring(firstGame, html.indexOf("</tr>", firstGame));
+            var secondGameRow = html.substring(secondGame, html.indexOf("</tr>", secondGame));
+            assertTrue(firstGameRow.contains("data-sort-value=\"795\""));
+            assertTrue(firstGameRow.contains("data-sort-value=\"6\">"
+                    + "<span class=\"mobile-cell-label\" aria-hidden=\"true\">Partien</span><span>6</span>"));
+            assertTrue(secondGameRow.contains("data-sort-value=\"5\">"
+                    + "<span class=\"mobile-cell-label\" aria-hidden=\"true\">Partien</span><span>5</span>"));
+            assertTrue(secondGameRow.contains("Längste Pause</span><span>-</span>"));
             assertTrue(html.indexOf("class=\"chart\"") < html.indexOf("class=\"game-table\""));
             assertTrue(html.contains("<title>CATAN · 3 Spieltage</title>"));
             assertTrue(html.contains("<title>Zug um Zug · 1 Spieltag</title>"));
