@@ -13,7 +13,12 @@ import java.util.stream.Collectors;
 
 public final class Timeline {
     public record PlayedGame(String title, String cover, long rounds) {}
-    public record Day(String date, List<PlayedGame> games) {}
+    public record Day(String date, List<PlayedGame> games) {
+        public String roundsLabel() {
+            long rounds = games.stream().mapToLong(PlayedGame::rounds).sum();
+            return Formats.unit(rounds, "Partie", "Partien");
+        }
+    }
     public record Cell(String month, int days, String level) {
         public String label() {
             return Formats.unit(days, "Spieltag", "Spieltage");
@@ -24,6 +29,9 @@ public final class Timeline {
     private Timeline() {}
 
     static List<Year> build(NavigableMap<LocalDate, List<Report.Entry>> calendar, Map<Integer, String> covers) {
+        if (calendar.isEmpty()) {
+            return List.of();
+        }
         var years = new ArrayList<Year>();
         for (int year = calendar.lastKey().getYear(); year >= calendar.firstKey().getYear(); year--) {
             var months = new ArrayList<Cell>();

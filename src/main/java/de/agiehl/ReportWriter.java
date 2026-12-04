@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 final class ReportWriter {
@@ -34,7 +35,8 @@ final class ReportWriter {
         }
     }
 
-    void write(List<LocationReport> locations, Path output, LocalDate date) throws IOException {
+    void write(List<LocationReport> locations, Path output, LocalDate date, Set<String> mostPlaysExcludedNames)
+            throws IOException {
         var resolver = new ClassLoaderTemplateResolver();
         resolver.setCharacterEncoding(StandardCharsets.UTF_8.name());
         var engine = new TemplateEngine();
@@ -55,8 +57,8 @@ final class ReportWriter {
                         game -> "spiel-" + game.id() + ".html"));
                 for (var game : report.games()) {
                     var gameContext = context(date, LOCATION_ASSET_PREFIX, Map.of(
-                            "details", GameDetails.from(game), "location", location.name(), "indexHref", indexHref,
-                            "locationHref", locationPage.getFileName().toString()));
+                            "details", GameDetails.from(game, mostPlaysExcludedNames), "location", location.name(),
+                            "indexHref", indexHref, "locationHref", locationPage.getFileName().toString()));
                     stage(pending, locationPage.resolveSibling(gameLinks.get(game.id())), engine.process("game.html", gameContext));
                 }
                 var locationContext = context(date, LOCATION_ASSET_PREFIX, Map.of(

@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
@@ -48,7 +49,8 @@ class GenerationTest {
                       <item objectid="13" name="CATAN"/><players><player name="Jochen (Frankenthal)" color="Team: Rot &amp; Gold"/>
                       <player name="Jochen"/><player name="Torben (Nachbar von Jochen)"/>
                       <player name="Georg (Freundeskreis Jochen)" win="0" color="Nord"/><player name="Georg" win="1"/>
-                      <player name="Tim (Freundeskreis Jochen)" win="0" color=" "/></players></play>
+                      <player name="Tim (Freundeskreis Jochen)" win="0" color=" "/>
+                      <player name="Jens G." win="1"/><player name="Anonymous player" win="1"/></players></play>
                     <play id="105" date="2022-06-05" quantity="1" length="45" location="Frankenthal (Jochen)">
                       <item objectid="13" name="CATAN"/></play>
                     <play id="106" date="2022-06-05" quantity="1" location="Frankenthal (Jochen)">
@@ -65,7 +67,8 @@ class GenerationTest {
                       <item objectid="999" name="Ohne Ort"/></play>
                     """ : query.contains("page=2") ? """
                     <play id="102" date="2019-04-01" quantity="1" length="63" location="Frankenthal (Jochen)">
-                      <item objectid="13" name="CATAN"/><players><player name="Jens G."/><player username="Lea"/><player name="Tim" win="1"/></players></play>
+                      <item objectid="13" name="CATAN"/><players><player name="Jens G." win="1"/>
+                      <player name="Anonymous player"/><player username="Lea"/><player name="Tim" win="1"/></players></play>
                     <play id="104" date="2020-04-01" quantity="1" location="Frankenthal (Ellen &amp; Jochen)">
                       <item objectid="13" name="CATAN"/></play>
                     <play id="108" date="2022-06-04" location="Pausiert seit einem Jahr">
@@ -103,6 +106,7 @@ class GenerationTest {
                             "--bgg.locations.[Anderswo (Alt)]=Anderswo", "--bgg.locations.[Anderswo (A & B)]=Anderswo")) {
                 var settings = context.getBean(ReportSettings.class);
                 assertEquals("JensG", settings.username());
+                assertEquals(Set.of("Jens", "Anonymous player"), settings.mostPlaysExcludedNames());
                 Map.of(
                         "DM Headquarter (Karlsruhe)", "DM Karlsruhe",
                         "Einhausen (Mehlhorn)", "Einhausen",
@@ -186,6 +190,22 @@ class GenerationTest {
             assertTrue(catanFrankenthal.contains(">Spieltage</th>"));
             assertTrue(catanFrankenthal.contains("src=\"../../assets/table-sort.js\""));
             assertTrue(catanFrankenthal.contains("aria-sort=\"ascending\">Jahr</th>"));
+            var highlights = section(catanFrankenthal, "aria-label=\"Bestwerte\"");
+            assertTrue(Pattern.compile("Meiste Siege</span>\\s*<strong class=\"time-total\">Jens</strong>"
+                    + "\\s*<span>2 Einträge mit Sieg</span>")
+                    .matcher(highlights).find());
+            assertTrue(Pattern.compile("Meiste gespielte Partien</span>\\s*<strong class=\"time-total\">Tim</strong>"
+                    + "\\s*<span>3 Partien</span>")
+                    .matcher(highlights).find());
+            assertTrue(Pattern.compile("<time datetime=\"2022-06-05\">05.06.2022</time></strong>\\s*<span>4 Partien</span>")
+                    .matcher(highlights).find());
+            assertTrue(catanFrankenthal.contains("<span>Anonymous player</span>"));
+            var chronicle = section(catanFrankenthal, "id=\"chronik\"");
+            assertTrue(chronicle.contains("Die Chronik"));
+            assertTrue(chronicle.contains("class=\"month-cell low\" title=\"Juni 2022 · 1 Spieltag\""));
+            assertTrue(chronicle.contains("<span>05.06.2022</span><strong>4 Partien</strong>"));
+            assertTrue(chronicle.contains("class=\"month-cell empty\" title=\"Juni 2021 · 0 Spieltage\""));
+            assertTrue(section(html, "id=\"chronik\"").contains("<span>Zug um Zug</span><b>5×</b>"));
             var annualRow = Pattern.compile("<th scope=\"row\" data-sort-value=\"2022\">2022</th>.*?</tr>", Pattern.DOTALL)
                     .matcher(catanFrankenthal);
             assertTrue(annualRow.find());
@@ -198,8 +218,12 @@ class GenerationTest {
                 assertTrue(dayDurations.contains(value), value);
             }
             assertFalse(dayDurations.contains("01.04.2020"));
-            assertTrue(Files.readString(unknownLocation.resolveSibling("spiel-999.html"))
-                    .contains("Für diese Spieltage sind keine Zeiten erfasst."));
+            var noPlayers = Files.readString(unknownLocation.resolveSibling("spiel-999.html"));
+            assertTrue(noPlayers.contains("Für diese Spieltage sind keine Zeiten erfasst."));
+            var noPlayerHighlights = section(noPlayers, "aria-label=\"Bestwerte\"");
+            assertTrue(noPlayerHighlights.contains("Keine Siege erfasst"));
+            assertTrue(noPlayerHighlights.contains("Keine gewerteten Teilnahmen"));
+            assertTrue(noPlayerHighlights.contains("datetime=\"2022-06-05\""));
             for (var id : List.of(101, 102, 104, 105, 106)) {
                 assertTrue(catanFrankenthal.contains("https://boardgamegeek.com/play/details/" + id));
             }
@@ -232,7 +256,7 @@ class GenerationTest {
     @Test
     void rendersAnEmptySelectionAndSingleGameChart() throws IOException {
         var output = directory.resolve("empty.html");
-        new ReportWriter().write(List.of(), output, LocalDate.of(2023, 6, 4));
+        new ReportWriter().write(List.of(), output, LocalDate.of(2023, 6, 4), Set.of());
         assertTrue(Files.readString(output).contains("keinen Spielort mit mindestens zwei Spieltagen"));
         var entry = new Report.Entry(null, LocalDate.parse("2026-01-01"), 13, "CATAN", 3, 0,
                 List.of(new Report.Participant("Jochen", false, List.of())));
@@ -256,6 +280,12 @@ class GenerationTest {
         int start = html.indexOf(">" + name + "</span>");
         assertTrue(start >= 0, name);
         return html.substring(start, html.indexOf("</details>", start));
+    }
+
+    private static String section(String html, String attribute) {
+        int start = html.indexOf(attribute);
+        assertTrue(start >= 0, attribute);
+        return html.substring(start, html.indexOf("</section>", start));
     }
 
     private static void xml(HttpExchange exchange, String body) throws IOException {

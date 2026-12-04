@@ -7,6 +7,9 @@ bgg:
   username: "${BGG_USERNAME:JensG}"
   api-key: "${BGG_API_KEY:}"
   output: target/pages/index.html
+  most-plays-excluded-names:
+    - Jens
+    - Anonymous player
   names:
     "[Jochen (Frankenthal)]": Jochen
     "[Torben (Nachbar von Jochen)]": Torben

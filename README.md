@@ -1,6 +1,6 @@
 # Rundenbuch
 
-Rundenbuch erzeugt aus den BoardGameGeek-Plays eines Benutzers eine mobile Statistik-Website. Die Startseite `target/pages/index.html` verlinkt Spielorte mit mindestens zwei verschiedenen Spieltagen, deren letzte Partie weniger als ein Jahr zurückliegt. Jeder dieser Orte hat einen eigenen Bericht mit Kreisdiagramm, Spieletabelle, Spielrunde und Chronik. Für jedes Spiel am jeweiligen Ort gibt es eine Detailseite mit Diagrammen, Dauerstatistiken und Links zu den protokollierten Partien auf BoardGameGeek. Das Generierungsdatum steht im Footer jeder Seite.
+Rundenbuch erzeugt aus den BoardGameGeek-Plays eines Benutzers eine mobile Statistik-Website. Die Startseite `target/pages/index.html` verlinkt Spielorte mit mindestens zwei verschiedenen Spieltagen, deren letzte Partie weniger als ein Jahr zurückliegt. Jeder dieser Orte hat einen eigenen Bericht mit Kreisdiagramm, Spieletabelle, Spielrunde und Chronik. Für jedes Spiel am jeweiligen Ort gibt es eine Detailseite mit Bestwerten, Chronik, Dauerstatistiken und Links zu den protokollierten Partien auf BoardGameGeek. Das Generierungsdatum steht im Footer jeder Seite.
 
 Die UTF-8-Ausgabe lässt sich direkt im Browser öffnen. Alle Seiten nutzen eine gemeinsame CSS-Datei mit Bootstrap aus dem WebJar. Spielcover lädt der Browser von BoardGameGeek. Beim Kopieren der Website den gesamten Ausgabeordner mit `assets/` und `orte/` übernehmen.
 
@@ -16,12 +16,12 @@ Der Workflow ist jeden Freitag für **05:17 Uhr deutscher Ortszeit** (`Europe/Be
 | --- | --- |
 | `BGG_API_KEY` | Erforderlicher API-Token für den Generator |
 | `BGG_USERNAME` | Optionaler BGG-Benutzer, standardmäßig `JensG` |
-| `BGG_CONFIG_JSON` | Optionale Spring-Konfiguration für zusätzliche Spieler- und Ortsnamen |
+| `BGG_CONFIG_JSON` | Optionale Spring-Konfiguration für Spieler- und Ortsnamen sowie die Ausschlussliste |
 
-In `src/main/resources/application.yaml` stehen die Mappings `bgg.names` und `bgg.locations`. So erscheint `Frankenthal (bei uns)` als **🏠 Home** und `Remote` als **Boardgamearena**. Auf der Übersicht stehen abweichende Originalnamen aus BoardGameGeek in kleiner Schrift unter dem Anzeigenamen. Weitere Werte können über `BGG_CONFIG_JSON` ergänzt werden. Die eckigen Klammern erhalten Leerzeichen, Großschreibung und Satzzeichen im Originalnamen.
+In `src/main/resources/application.yaml` stehen die Mappings `bgg.names` und `bgg.locations`. So erscheint `Frankenthal (bei uns)` als **🏠 Home** und `Remote` als **Boardgamearena**. Auf der Übersicht stehen abweichende Originalnamen aus BoardGameGeek in kleiner Schrift unter dem Anzeigenamen. Weitere Mappings können über `BGG_CONFIG_JSON` ergänzt werden. Die eckigen Klammern erhalten Leerzeichen, Großschreibung und Satzzeichen im Originalnamen. `bgg.most-plays-excluded-names` legt fest, welche Anzeigenamen beim Bestwert **Meiste gespielte Partien** übersprungen werden. Die Standardliste enthält `Jens` und `Anonymous player`. Eine Liste in `BGG_CONFIG_JSON` ersetzt die Vorgabe.
 
 ```json
-{"bgg":{"names":{"[Jens G.]":"Jens"},"locations":{"[Alter Spieleclub]":"Spieleclub"}}}
+{"bgg":{"names":{"[Jens G.]":"Jens"},"locations":{"[Alter Spieleclub]":"Spieleclub"},"most-plays-excluded-names":["Jens","Anonymous player","Gast"]}}
 ```
 
 ## Lokal bauen und ausführen
@@ -54,6 +54,7 @@ java -jar target/bgg-location-overview.jar --bgg.username=JensG "--bgg.names.[Je
 - Die Spieleliste zeigt pro Spiel die Anzahl der Partien und der verschiedenen Spieltage am jeweiligen Ort. Für Partien und Teilnahmen zählt die BGG-Menge `quantity`. Die protokollierte Dauer `length` wird als Gesamtzeit des jeweiligen Eintrags einmal addiert. Fehlende Minuten zählen als null. Das Kreisdiagramm zählt je BGG-Spiel-ID die verschiedenen Spieltage. Wurden an einem Datum mehrere Spiele gespielt, zählt das Datum im Diagramm einmal je Spiel. Die Mitte zeigt die Summe dieser Spieltage.
 - Die Standardnamen sind **Jochen** für `Jochen (Frankenthal)`, **Torben** für `Torben (Nachbar von Jochen)`, **Georg** für `Georg (Freundeskreis Jochen)` und **Tim** für `Tim (Freundeskreis Jochen)`. Weitere Mappings ergänzen diese Vorgaben oder überschreiben einzelne Namen. Ansonsten bleibt der erfasste Name erhalten. Bei leerem Namensfeld dient der BGG-Benutzername als Ersatz. Gleiche Anzeigenamen zählen innerhalb eines Eintrags einmal.
 - Ein Klick auf einen Namen öffnet die persönlichen Partien, neueste zuerst. Der Spieltitel führt zum jeweiligen Partieprotokoll auf BoardGameGeek. Neben Datum und Dauer erscheint ein 🏆, wenn für diese Person ein Sieg eingetragen ist. Bei einem Sammeleintrag stehen die Anzahl der Partien und deren Gesamtdauer zusammen.
-- Das Monatsraster zeigt die Anzahl verschiedener Spieltage. Es enthält alle Jahre zwischen dem ersten und letzten Spieltag, auch vollständig leere Jahre. Ein Klick auf eine Jahreszeile öffnet die datierte Spieleliste mit Covern und Partienzahl.
+- Die Chronik färbt das Monatsraster nach der Anzahl verschiedener Spieltage. Es enthält alle Jahre zwischen dem ersten und letzten Spieltag, auch vollständig leere Jahre. Ein Klick auf eine Jahreszeile zeigt die Partienzahlen pro Datum. Im Ortsbericht stehen dort zusätzlich die Spiele mit Covern.
 - Die Spieldetailseite zeigt Partien und verschiedene Spieltage pro Jahr, Teilnahmen und BGG-Einträge mit Siegmarkierung. In der Partienliste erscheinen die bei BoardGameGeek eingetragenen Teams oder Farben neben den Namen.
+- Für **Meiste Siege** zählt jede Siegmarkierung einmal pro BGG-Eintrag. Der **Spieltag mit den meisten Partien** addiert die Mengen aller Einträge des Spiels am jeweiligen Datum. Bei gleichen Siegen oder Partien steht der alphabetisch erste Anzeigename oben. Bei gleich vielen Partien an mehreren Tagen erscheint das jüngste Datum.
 - Die durchschnittliche Dauer berücksichtigt Einträge mit Zeitangabe. Für die Dauer einzelner Partien zählen Einträge mit genau einer Partie und erfasster Dauer. Die Dauer eines Spieltags ist die Summe der erfassten Spielzeit für dieses Spiel am jeweiligen Ort. Tage ohne Zeitangabe fehlen in der Dauerstatistik. Wenn nur ein Teil der Einträge eine Zeitangabe hat, ist das am jeweiligen Tag vermerkt. Die typische Dauer ist der Median.

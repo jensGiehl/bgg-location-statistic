@@ -45,6 +45,7 @@
   box-shadow: .4rem .5rem 0 #f3ce8539, 0 .75rem 2rem #10281c65;
 }
 .detail-panel { padding: clamp(1rem, 3vw, 1.65rem); }
+.detail-highlights .time-total { overflow-wrap: anywhere; letter-spacing: -.025em; }
 .detail-year-panel { overflow: hidden; }
 .detail-bars { display: grid; gap: .85rem; list-style: none; margin: 0; padding: 0; }
 .detail-bar-header, .detail-pause, .detail-entry-header {

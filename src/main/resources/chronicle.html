@@ -1,0 +1,33 @@
+<section id="chronik" class="section-block" th:fragment="archive(years, singleGame)">
+  <h2>Die Chronik</h2>
+  <div class="panel archive">
+    <p class="list-label">Spieltage pro Monat</p>
+    <div class="month-key"><span></span><span th:each="month : ${ {'Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'} }" th:text="${month}"></span></div>
+    <details th:each="year,i : ${years}" th:attr="open=${i.first ? 'open' : null}">
+      <summary>
+        <span class="year-label" th:text="${year.number()}"></span>
+        <span class="month-cell" th:each="cell : ${year.months()}" th:classappend="${cell.level()}"
+              th:title="|${cell.month()} ${year.number()} · ${cell.label()}|"><span class="visually-hidden" th:text="|${cell.month()} ${cell.label()}. |"></span></span>
+      </summary>
+      <div class="day-list" th:if="${year.days().isEmpty()}"><p>In diesem Jahr wurde keine Partie erfasst.</p></div>
+      <ol class="day-list archive-game-days" tabindex="0" th:if="${singleGame and !year.days().isEmpty()}"
+          th:attr="aria-label=|Spieltage ${year.number()}|">
+        <li th:each="day : ${year.days()}">
+          <span th:text="${day.date()}"></span><strong th:text="${day.roundsLabel()}"></strong>
+        </li>
+      </ol>
+      <div class="day-list" th:if="${!singleGame and !year.days().isEmpty()}">
+        <article class="play-day" th:each="day : ${year.days()}">
+          <h3 th:text="${day.date()}"></h3>
+          <ul><li th:each="game : ${day.games()}">
+            <img th:if="${game.cover() != null}" loading="lazy" th:src="${game.cover()}" alt="">
+            <span th:text="${game.title()}"></span><b th:text="|${game.rounds()}×|"></b>
+          </li></ul>
+        </article>
+      </div>
+    </details>
+    <div class="legend"><span><i class="empty"></i>0</span><span><i class="low"></i>1</span>
+      <span><i class="medium"></i>2–3</span><span><i class="high"></i>4+ Spieltage</span></div>
+    <p class="hint" th:text="${singleGame ? 'Jahr öffnen, um Spieltage und Partien zu sehen.' : 'Jahr öffnen, um Spieltage und Spiele zu sehen.'}"></p>
+  </div>
+</section>

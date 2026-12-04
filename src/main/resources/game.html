@@ -14,7 +14,7 @@
   <div class="shell bar-inner">
     <a class="brand" th:href="${indexHref}"><span class="die mini five" aria-hidden="true"></span>Rundenbuch</a>
     <nav aria-label="Seitennavigation">
-      <a th:href="${locationHref}">Zum Ortsbericht</a><a href="#partien">Partien</a>
+      <a th:href="${locationHref}">Zum Ortsbericht</a><a href="#chronik">Chronik</a><a href="#partien">Partien</a>
     </nav>
   </div>
 </header>
@@ -35,6 +35,32 @@
     <div class="metric"><span>Spieltage</span><strong th:text="${game.playedDays()}"></strong></div>
     <div class="metric"><span>Erfasste Spielzeit</span><strong class="time-total" th:text="${game.duration()}"></strong></div>
     <div class="metric"><span>Ø Dauer pro Eintrag mit Zeitangabe</span><strong class="time-total" th:text="${details.averageDuration()}"></strong></div>
+  </section>
+  <section class="detail-highlights row row-cols-1 row-cols-sm-3 g-3 mt-0" aria-label="Bestwerte"
+           th:with="winner=${details.topWinner()},activePlayer=${details.mostActivePlayer()},day=${details.busiestDay()}">
+    <div class="col">
+      <div class="metric h-100 justify-content-start">
+        <span>Meiste Siege</span>
+        <strong class="time-total" th:if="${winner != null}" th:text="${winner.name()}"></strong>
+        <span th:if="${winner != null}" th:text="${winner.winLabel()}"></span>
+        <span th:if="${winner == null}">Keine Siege erfasst</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="metric h-100 justify-content-start">
+        <span>Meiste gespielte Partien</span>
+        <strong class="time-total" th:if="${activePlayer != null}" th:text="${activePlayer.name()}"></strong>
+        <span th:if="${activePlayer != null}" th:text="${activePlayer.roundsLabel()}"></span>
+        <span th:if="${activePlayer == null}">Keine gewerteten Teilnahmen</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="metric h-100 justify-content-start">
+        <span>Spieltag mit den meisten Partien</span>
+        <strong class="time-total"><time th:attr="datetime=${day.date()}" th:text="${day.dateLabel()}"></time></strong>
+        <span th:text="${day.roundsLabel()}"></span>
+      </div>
+    </div>
   </section>
   <div class="detail-stats">
     <section class="section-block" aria-labelledby="jahre">
@@ -65,7 +91,7 @@
           <li th:each="player : ${details.players()}">
             <div class="detail-bar-header">
               <span th:text="${player.name()}"></span>
-              <strong th:text="|${player.rounds()} ${player.rounds() == 1 ? 'Partie' : 'Partien'}|"></strong>
+              <strong th:text="${player.roundsLabel()}"></strong>
             </div>
             <meter min="0" th:max="${details.players().getFirst().rounds()}" th:value="${player.rounds()}" aria-hidden="true"></meter>
             <span class="detail-win-count" th:if="${player.wins() > 0}" th:text="${player.winLabel()}"></span>
@@ -114,6 +140,7 @@
       </dl>
     </div>
   </section>
+  <section th:replace="~{chronicle.html :: archive(${details.timeline()}, true)}"></section>
   <section class="section-block" id="partien">
     <h2>Aufgezeichnete Partien</h2>
     <ol class="panel detail-history">
