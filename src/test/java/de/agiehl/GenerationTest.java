@@ -95,7 +95,7 @@ class GenerationTest {
             for (var value : List.of("01.04.2019", "05.06.2022", "3 Jahre, 2 Monate und 4 Tage",
                     "1 Tag, 2 Stunden und 3 Minuten", ">2020<", ">2021<", ">Jochen<", ">Torben<",
                     ">Jens<", "Anna &amp; Co.", ">Lea<", ">9</strong>", ">3</strong>", "url(#slice-0)", "<image",
-                    "Erste Partie", "Letzte Partie", "Längste Pause", "2 Jahre, 2 Monate und 4 Tage", "0 Tage")) {
+                    "Erste Partie", "Letzte Partie", "Längste Pause", "2 Jahre, 2 Monate und 4 Tage")) {
                 assertTrue(html.contains(value), value);
             }
             assertTrue(html.contains("<span>Von</span><strong class=\"time-total\">01.04.2019</strong>"));
@@ -105,6 +105,8 @@ class GenerationTest {
             int firstGame = html.indexOf("href=\"spiel-13.html\">CATAN</a>");
             int secondGame = html.indexOf("href=\"spiel-9209.html\">Zug um Zug</a>");
             assertTrue(firstGame >= 0 && secondGame > firstGame);
+            assertTrue(html.substring(secondGame, html.indexOf("</tr>", secondGame))
+                    .contains("Längste Pause</span><span>-</span>"));
             assertTrue(html.indexOf("class=\"chart\"") < html.indexOf("class=\"game-table\""));
             assertTrue(html.contains("<title>CATAN · 3 Spieltage</title>"));
             assertTrue(html.contains("<title>Zug um Zug · 1 Spieltag</title>"));
@@ -138,7 +140,7 @@ class GenerationTest {
             }
             assertFalse(catanFrankenthal.contains("/play/details/103"));
             assertTrue(catanElsewhere.contains("/play/details/103"));
-            assertTrue(catanElsewhere.contains("31.12.1998") && catanElsewhere.contains(">–</strong>"));
+            assertTrue(catanElsewhere.contains("31.12.1998") && catanElsewhere.contains("Längste Pause</span><strong>-</strong>"));
             assertFalse(catanElsewhere.contains("/play/details/101"));
             assertFalse(ticketToRide.contains("/play/details/"));
             assertTrue(catanFrankenthal.contains("href=\"index.html\">Zum Ortsbericht</a>"));

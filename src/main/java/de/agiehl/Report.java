@@ -49,7 +49,7 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
             return new Game(group.getKey(), plays.getFirst().title(), rounds, dates.size(),
                     plays.stream().mapToLong(Entry::minutes).sum(), covers.get(group.getKey()),
                     Formats.date(dates.getFirst()), Formats.date(dates.getLast()),
-                    longestPause(dates, plays.size() > 1 || rounds > 1), List.copyOf(plays));
+                    longestPause(dates), List.copyOf(plays));
         }).sorted(Comparator.comparingLong(Game::playedDays).reversed().thenComparing(Game::title)
                 .thenComparingInt(Game::id)).toList();
 
@@ -61,9 +61,9 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
                 Formats.date(first), Formats.date(last), Formats.period(Period.between(first, last)));
     }
 
-    private static String longestPause(List<LocalDate> dates, boolean repeated) {
-        if (!repeated) {
-            return "–";
+    private static String longestPause(List<LocalDate> dates) {
+        if (dates.size() < 2) {
+            return "-";
         }
         long longestDays = 0;
         var longest = Period.ZERO;
