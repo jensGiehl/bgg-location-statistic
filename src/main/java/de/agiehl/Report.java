@@ -10,11 +10,27 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public record Report(List<Game> games, List<Person> people, List<Timeline.Year> years, long rounds,
                      long minutes, int playedDays, String firstDate, String lastDate, String span) {
+    public record Participant(String name, boolean won, List<String> teams) {
+        Participant merge(Participant other) {
+            var combinedTeams = Stream.concat(teams.stream(), other.teams().stream()).distinct().toList();
+            return new Participant(name, won || other.won(), combinedTeams);
+        }
+
+        public String teamLabel() {
+            return String.join(" / ", teams);
+        }
+    }
+
     public record Entry(Integer playId, LocalDate date, int gameId, String title, int quantity, int minutes,
-                        Map<String, Boolean> winsByPlayer) {
+                        List<Participant> participants) {
+        public String roundsLabel() {
+            return Formats.unit(quantity, "Partie", "Partien");
+        }
+
         public String dateLabel() {
             return Formats.date(date);
         }
@@ -82,8 +98,8 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
     static List<Person> people(List<Entry> entries) {
         var histories = new HashMap<String, List<Participation>>();
         entries.stream().sorted(Comparator.comparing(Entry::date).reversed().thenComparing(Entry::title))
-                .forEach(play -> play.winsByPlayer().forEach((name, won) -> histories
-                        .computeIfAbsent(name, key -> new ArrayList<>()).add(new Participation(play, won))));
+                .forEach(play -> play.participants().forEach(player -> histories
+                        .computeIfAbsent(player.name(), key -> new ArrayList<>()).add(new Participation(play, player.won()))));
         return histories.entrySet().stream().map(group -> {
             var history = group.getValue();
             long rounds = history.stream().mapToLong(p -> p.play().quantity()).sum();

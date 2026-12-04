@@ -37,16 +37,18 @@
   </section>
   <div class="detail-stats">
     <section class="section-block" aria-labelledby="jahre">
-      <h2 id="jahre">Partien nach Jahren</h2>
+      <h2 id="jahre">Jahresverlauf</h2>
       <div class="panel detail-panel">
-        <ul class="detail-bars">
-          <li th:each="year : ${details.years()}">
-            <div class="detail-bar-header">
-              <span th:text="${year.number()}"></span><strong th:text="${year.roundsLabel()}"></strong>
-            </div>
-            <meter min="0" th:max="${details.peakYearRounds()}" th:value="${year.rounds()}" aria-hidden="true"></meter>
-          </li>
-        </ul>
+        <table class="detail-year-table" aria-labelledby="jahre">
+          <thead><tr><th scope="col">Jahr</th><th scope="col">Partien nach Jahren</th><th scope="col">Spieltage nach Jahren</th></tr></thead>
+          <tbody><tr th:each="year : ${details.years()}">
+            <th scope="row" th:text="${year.number()}"></th>
+            <td><strong th:text="${year.roundsLabel()}"></strong>
+              <meter min="0" th:max="${details.peakYearCount()}" th:value="${year.rounds()}" aria-hidden="true"></meter></td>
+            <td><strong th:text="${year.playedDaysLabel()}"></strong>
+              <meter class="detail-played-days-bar" min="0" th:max="${details.peakYearCount()}" th:value="${year.playedDays()}" aria-hidden="true"></meter></td>
+          </tr></tbody>
+        </table>
         <p class="detail-pause"><span>Längste Pause</span><strong th:text="${game.longestPause()}"></strong></p>
       </div>
     </section>
@@ -67,11 +69,38 @@
       </div>
     </section>
   </div>
+  <section class="section-block" aria-labelledby="spieltagsdauer" th:with="stats=${details.dayDurationStats()}">
+    <h2 id="spieltagsdauer">Dauer einzelner Spieltage</h2>
+    <div class="panel detail-panel">
+      <p class="mb-0" th:if="${stats == null}">Für diese Spieltage sind keine Zeiten erfasst.</p>
+      <div th:if="${stats != null}">
+        <p class="detail-duration-source"
+           th:text="|${stats.sampleLabel('Spieltag', 'Spieltage')} mit Zeitangabe · Summe der erfassten Spielzeit pro Datum|"></p>
+        <dl class="detail-durations">
+          <div th:if="${stats.sampleSize() > 1}"><dt>Kürzeste erfasste Dauer</dt><dd th:text="${stats.shortest()}"></dd></div>
+          <div><dt th:text="${stats.sampleSize() > 1 ? 'Typische erfasste Dauer (Median)' : 'Erfasste Dauer'}"></dt>
+            <dd th:text="${stats.median()}"></dd></div>
+          <div th:if="${stats.sampleSize() > 1}"><dt>Längste erfasste Dauer</dt><dd th:text="${stats.longest()}"></dd></div>
+        </dl>
+        <details class="detail-timed-days" th:attr="open=${stats.sampleSize() <= 5 ? 'open' : null}">
+          <summary>Erfasste Dauer je Datum</summary>
+          <ul class="detail-timed-list">
+            <li th:each="day : ${details.timedDays()}">
+              <div><time th:attr="datetime=${day.date()}" th:text="${day.dateLabel()}"></time>
+                <strong th:text="${day.duration()}"></strong></div>
+              <small th:if="${day.timedEntries() < day.entries()}"
+                     th:text="|${day.timedEntries()} von ${day.entries()} Einträgen mit Zeitangabe|"></small>
+            </li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </section>
   <section class="section-block" aria-labelledby="spieldauer" th:if="${details.durationStats() != null}"
            th:with="stats=${details.durationStats()}">
     <h2 id="spieldauer">Dauer einzelner Partien</h2>
     <div class="panel detail-panel">
-      <p class="detail-duration-source" th:text="|${stats.sampleLabel()} mit genau einer Partie und erfasster Dauer|"></p>
+      <p class="detail-duration-source" th:text="|${stats.sampleLabel('Eintrag', 'Einträge')} mit genau einer Partie und erfasster Dauer|"></p>
       <dl class="detail-durations">
         <div th:if="${stats.sampleSize() > 1}"><dt>Kürzeste Partie</dt><dd th:text="${stats.shortest()}"></dd></div>
         <div><dt th:text="${stats.sampleSize() > 1 ? 'Typische Dauer (Median)' : 'Erfasste Dauer'}"></dt>
@@ -83,16 +112,18 @@
   <section class="section-block" id="partien">
     <h2>Aufgezeichnete Partien</h2>
     <ol class="panel detail-history">
-      <li class="detail-entry" th:each="record : ${details.plays()}" th:with="play=${record.entry()}">
+      <li class="detail-entry" th:each="play : ${details.plays()}">
         <div class="detail-entry-header">
           <strong><time th:attr="datetime=${play.date()}" th:text="${play.dateLabel()}"></time></strong>
           <a class="detail-play-link" th:if="${play.playLink() != null}" th:href="${play.playLink()}">BGG-Partie<span
               class="visually-hidden" th:text="| vom ${play.dateLabel()}|"></span> <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="detail-entry-meta"><span th:text="${record.roundsLabel()}"></span><span th:text="${play.duration()}"></span></p>
-        <ul class="detail-participants" th:unless="${record.participants().isEmpty()}" aria-label="Spielerinnen und Spieler">
-          <li th:each="player : ${record.participants()}" th:classappend="${player.won() ? 'detail-winner' : ''}">
-            <span th:text="${player.name()}"></span><span th:if="${player.won()}" class="detail-winner-label">Sieg</span>
+        <p class="detail-entry-meta"><span th:text="${play.roundsLabel()}"></span><span th:text="${play.duration()}"></span></p>
+        <ul class="detail-participants" th:unless="${play.participants().isEmpty()}" aria-label="Spielerinnen und Spieler">
+          <li th:each="player : ${play.participants()}" th:classappend="${player.won() ? 'detail-winner' : ''}">
+            <span th:text="${player.name()}"></span>
+            <span th:if="${!player.teams().isEmpty()}" class="detail-team"><span class="visually-hidden">Team oder Farbe </span><span th:text="${player.teamLabel()}"></span></span>
+            <span th:if="${player.won()}" class="detail-winner-label">Sieg</span>
           </li>
         </ul>
       </li>

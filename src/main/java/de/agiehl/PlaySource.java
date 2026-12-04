@@ -43,18 +43,23 @@ final class PlaySource {
     }
 
     private static Report.Entry entry(Play play, Map<String, String> aliases) {
-        var winsByPlayer = new HashMap<String, Boolean>();
+        var participants = new HashMap<String, Report.Participant>();
         for (var player : play.getPlayers()) {
             var name = player.getName() == null || player.getName().isBlank() ? player.getUsername() : player.getName();
             if (name != null && !name.isBlank()) {
-                winsByPlayer.merge(aliases.getOrDefault(name, name), Boolean.TRUE.equals(player.getWin()), Boolean::logicalOr);
+                var displayName = aliases.getOrDefault(name, name);
+                var team = Objects.toString(player.getColor(), "").strip();
+                var participant = new Report.Participant(displayName, Boolean.TRUE.equals(player.getWin()),
+                        team.isEmpty() ? List.of() : List.of(team));
+                participants.merge(displayName, participant, Report.Participant::merge);
             }
         }
         var game = play.getItem();
         int quantity = Objects.requireNonNullElse(play.getQuantity(), 1);
         int minutes = Objects.requireNonNullElse(play.getLength(), 0);
+        var orderedParticipants = participants.values().stream().sorted(Comparator.comparing(Report.Participant::name)).toList();
         return new Report.Entry(play.getId(), LocalDate.parse(play.getDate()), game.getObjectid(), game.getName(),
-                quantity, minutes, winsByPlayer);
+                quantity, minutes, orderedParticipants);
     }
 
     private Map<Integer, String> covers(List<Integer> gameIds) {

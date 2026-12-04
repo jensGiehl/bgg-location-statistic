@@ -42,10 +42,14 @@ class GenerationTest {
             pages.incrementAndGet();
             var plays = query.contains("page=1") ? """
                     <play id="101" date="2022-06-05" quantity="2" length="1450" location="Frankenthal (Jochen)">
-                      <item objectid="13" name="CATAN"/><players><player name="Jochen (Frankenthal)"/>
+                      <item objectid="13" name="CATAN"/><players><player name="Jochen (Frankenthal)" color="Team: Rot &amp; Gold"/>
                       <player name="Jochen"/><player name="Torben (Nachbar von Jochen)"/>
-                      <player name="Georg (Freundeskreis Jochen)" win="0"/><player name="Georg" win="1"/>
-                      <player name="Tim (Freundeskreis Jochen)" win="0"/></players></play>
+                      <player name="Georg (Freundeskreis Jochen)" win="0" color="Nord"/><player name="Georg" win="1"/>
+                      <player name="Tim (Freundeskreis Jochen)" win="0" color=" "/></players></play>
+                    <play id="105" date="2022-06-05" quantity="1" length="45" location="Frankenthal (Jochen)">
+                      <item objectid="13" name="CATAN"/></play>
+                    <play id="106" date="2022-06-05" quantity="1" location="Frankenthal (Jochen)">
+                      <item objectid="13" name="CATAN"/></play>
                     <play date="2022-06-05" quantity="5" length="50" location="Frankenthal (Jochen)">
                       <item objectid="9209" name="Zug um Zug"/><players><player name="Anna &amp; Co."/><player name="Tim"/></players></play>
                     <play id="103" date="1998-12-31" quantity="1" length="100" location="Anderswo">
@@ -93,8 +97,8 @@ class GenerationTest {
 
             String html = Files.readString(frankenthal);
             for (var value : List.of("01.04.2019", "05.06.2022", "3 Jahre, 2 Monate und 4 Tage",
-                    "1 Tag, 2 Stunden und 3 Minuten", ">2020<", ">2021<", ">Jochen<", ">Torben<",
-                    ">Jens<", "Anna &amp; Co.", ">Lea<", ">9</strong>", ">3</strong>", "url(#slice-0)", "<image",
+                    "1 Tag, 2 Stunden und 48 Minuten", ">2020<", ">2021<", ">Jochen<", ">Torben<",
+                    ">Jens<", "Anna &amp; Co.", ">Lea<", ">11</strong>", ">3</strong>", "url(#slice-0)", "<image",
                     "Erste Partie", "Letzte Partie", "Längste Pause", "2 Jahre, 2 Monate und 4 Tage")) {
                 assertTrue(html.contains(value), value);
             }
@@ -135,9 +139,29 @@ class GenerationTest {
             String catanElsewhere = Files.readString(elsewhere.resolveSibling("spiel-13.html"));
             String ticketToRide = Files.readString(frankenthal.resolveSibling("spiel-9209.html"));
             assertTrue(catanFrankenthal.contains("Partien nach Jahren"));
-            for (var id : List.of(101, 102, 104)) {
+            assertTrue(catanFrankenthal.contains("Spieltage nach Jahren"));
+            var annualRow = Pattern.compile("<th scope=\"row\">2022</th>.*?</tr>", Pattern.DOTALL).matcher(catanFrankenthal);
+            assertTrue(annualRow.find());
+            assertTrue(annualRow.group().contains("4 Partien") && annualRow.group().contains("1 Spieltag"));
+            int durationStart = catanFrankenthal.indexOf("Dauer einzelner Spieltage");
+            assertTrue(durationStart >= 0);
+            var dayDurations = catanFrankenthal.substring(durationStart, catanFrankenthal.indexOf("</section>", durationStart));
+            for (var value : List.of("2 Spieltage mit Zeitangabe", "1 Tag und 55 Minuten", "12 Stunden und 59 Minuten",
+                    "2 von 3 Einträgen mit Zeitangabe", "05.06.2022", "01.04.2019")) {
+                assertTrue(dayDurations.contains(value), value);
+            }
+            assertFalse(dayDurations.contains("01.04.2020"));
+            assertTrue(Files.readString(unknownLocation.resolveSibling("spiel-999.html"))
+                    .contains("Für diese Spieltage sind keine Zeiten erfasst."));
+            for (var id : List.of(101, 102, 104, 105, 106)) {
                 assertTrue(catanFrankenthal.contains("https://boardgamegeek.com/play/details/" + id));
             }
+            var teamBadge = Pattern.compile("<span>Jochen</span>\\s*<span class=\"detail-team\">.*?Team: Rot &amp; Gold</span>");
+            assertTrue(teamBadge.matcher(catanFrankenthal).find());
+            var teamAndWin = Pattern.compile("<span>Georg</span>\\s*<span class=\"detail-team\">.*?Nord</span></span>\\s*"
+                    + "<span class=\"detail-winner-label\">Sieg</span>");
+            assertTrue(teamAndWin.matcher(catanFrankenthal).find());
+            assertEquals(2, Pattern.compile("class=\"detail-team\"").matcher(catanFrankenthal).results().count());
             assertFalse(catanFrankenthal.contains("/play/details/103"));
             assertTrue(catanElsewhere.contains("/play/details/103"));
             assertTrue(catanElsewhere.contains("31.12.1998") && catanElsewhere.contains("Längste Pause</span><strong>-</strong>"));
@@ -163,7 +187,8 @@ class GenerationTest {
         var output = directory.resolve("empty.html");
         new ReportWriter().write(List.of(), output);
         assertTrue(Files.readString(output).contains("keine Partien eingetragen"));
-        var entry = new Report.Entry(null, LocalDate.parse("2026-01-01"), 13, "CATAN", 3, 0, Map.of("Jochen", false));
+        var entry = new Report.Entry(null, LocalDate.parse("2026-01-01"), 13, "CATAN", 3, 0,
+                List.of(new Report.Participant("Jochen", false, List.of())));
         var report = Report.from(List.of(entry), Map.of());
         assertEquals(3, report.people().getFirst().rounds());
         assertEquals("0 Minuten", report.duration());
