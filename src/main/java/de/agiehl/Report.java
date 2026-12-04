@@ -2,6 +2,7 @@ package de.agiehl;
 
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -21,9 +22,14 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
         public String duration() {
             return minutes > 0 ? Formats.duration(minutes) : "Dauer nicht erfasst";
         }
+
+        public String playLink() {
+            return playId != null && playId > 0 ? "https://boardgamegeek.com/play/details/" + playId : null;
+        }
     }
 
-    public record Game(int id, String title, long rounds, long playedDays, long minutes, String cover) {
+    public record Game(int id, String title, long rounds, long playedDays, long minutes, String cover,
+                       String firstDate, String lastDate, String longestPause, List<Entry> entries) {
         public String duration() {
             return Formats.duration(minutes);
         }
@@ -38,9 +44,12 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
         var byGame = entries.stream().collect(Collectors.groupingBy(Entry::gameId));
         var games = byGame.entrySet().stream().map(group -> {
             var plays = group.getValue();
-            return new Game(group.getKey(), plays.getFirst().title(), count(plays),
-                    plays.stream().map(Entry::date).distinct().count(),
-                    plays.stream().mapToLong(Entry::minutes).sum(), covers.get(group.getKey()));
+            var dates = plays.stream().map(Entry::date).distinct().sorted().toList();
+            long rounds = count(plays);
+            return new Game(group.getKey(), plays.getFirst().title(), rounds, dates.size(),
+                    plays.stream().mapToLong(Entry::minutes).sum(), covers.get(group.getKey()),
+                    Formats.date(dates.getFirst()), Formats.date(dates.getLast()),
+                    longestPause(dates, plays.size() > 1 || rounds > 1), List.copyOf(plays));
         }).sorted(Comparator.comparingLong(Game::playedDays).reversed().thenComparing(Game::title)
                 .thenComparingInt(Game::id)).toList();
 
@@ -52,7 +61,25 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
                 Formats.date(first), Formats.date(last), Formats.period(Period.between(first, last)));
     }
 
-    private static List<Person> people(List<Entry> entries) {
+    private static String longestPause(List<LocalDate> dates, boolean repeated) {
+        if (!repeated) {
+            return "–";
+        }
+        long longestDays = 0;
+        var longest = Period.ZERO;
+        for (int index = 1; index < dates.size(); index++) {
+            var previous = dates.get(index - 1);
+            var current = dates.get(index);
+            long days = ChronoUnit.DAYS.between(previous, current);
+            if (days > longestDays) {
+                longestDays = days;
+                longest = Period.between(previous, current);
+            }
+        }
+        return Formats.compactPeriod(longest);
+    }
+
+    static List<Person> people(List<Entry> entries) {
         var histories = new HashMap<String, List<Participation>>();
         entries.stream().sorted(Comparator.comparing(Entry::date).reversed().thenComparing(Entry::title))
                 .forEach(play -> play.winsByPlayer().forEach((name, won) -> histories

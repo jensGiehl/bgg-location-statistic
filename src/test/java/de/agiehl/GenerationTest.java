@@ -15,8 +15,12 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,9 +28,10 @@ class GenerationTest {
     @TempDir Path directory;
 
     @Test
-    void generatesFromAllPagesUsingSpringSettings() throws Exception {
+    void generatesLinkedReportsForAllLocationsUsingSpringSettings() throws Exception {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         var pages = new AtomicInteger();
+        var coverRequests = new AtomicInteger();
         server.createContext("/plays", exchange -> {
             var query = exchange.getRequestURI().getQuery();
             if (!query.contains("username=JensG") || !"Bearer test-token".equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
@@ -43,23 +48,33 @@ class GenerationTest {
                       <player name="Tim (Freundeskreis Jochen)" win="0"/></players></play>
                     <play date="2022-06-05" quantity="5" length="50" location="Frankenthal (Jochen)">
                       <item objectid="9209" name="Zug um Zug"/><players><player name="Anna &amp; Co."/><player name="Tim"/></players></play>
-                    <play date="1998-12-31" quantity="9" length="100" location="Anderswo">
-                      <item objectid="999" name="Ausgefiltert"/></play>
+                    <play id="103" date="1998-12-31" quantity="1" length="100" location="Anderswo">
+                      <item objectid="13" name="CATAN"/></play>
+                    <play date="2022-01-01">
+                      <item objectid="999" name="Ohne Ort"/></play>
                     """ : query.contains("page=2") ? """
                     <play id="102" date="2019-04-01" quantity="1" length="63" location="Frankenthal (Jochen)">
                       <item objectid="13" name="CATAN"/><players><player name="Jens G."/><player username="Lea"/><player name="Tim" win="1"/></players></play>
+                    <play id="104" date="2020-04-01" quantity="1" location="Frankenthal (Ellen &amp; Jochen)">
+                      <item objectid="13" name="CATAN"/></play>
                     """ : "";
             xml(exchange, "<plays>" + plays + "</plays>");
         });
-        server.createContext("/thing", exchange -> xml(exchange, """
-                <items><item type="boardgame" id="13"><image>https://cf.geekdo-images.com/W3Bsga_uLP9kO91gZ7H8yw__medium/img/GgwxbZQYfLsZoj_rjx0SAhLVzcE=/fit-in/500x500/filters:no_upscale():strip_icc()/pic2419375.jpg</image></item>
-                <item type="boardgame" id="9209"><thumbnail>https://cf.geekdo-images.com/ZWJg0dCdrWHxVnc0eFXK8w__listitem/img/hhKjqlG2YPBrSOde9GUfMar11bc=/fit-in/175x175/filters:strip_icc()/pic38668.jpg</thumbnail></item></items>
-                """));
+        server.createContext("/thing", exchange -> {
+            if (exchange.getRequestURI().getQuery().contains("id=13,999,9209")) {
+                coverRequests.incrementAndGet();
+            }
+            xml(exchange, """
+                    <items><item type="boardgame" id="13"><image>https://cf.geekdo-images.com/W3Bsga_uLP9kO91gZ7H8yw__medium/img/GgwxbZQYfLsZoj_rjx0SAhLVzcE=/fit-in/500x500/filters:no_upscale():strip_icc()/pic2419375.jpg</image></item>
+                    <item type="boardgame" id="9209"><thumbnail>https://cf.geekdo-images.com/ZWJg0dCdrWHxVnc0eFXK8w__listitem/img/hhKjqlG2YPBrSOde9GUfMar11bc=/fit-in/175x175/filters:strip_icc()/pic38668.jpg</thumbnail></item></items>
+                    """);
+        });
         server.start();
         try {
             var config = BggClientConfig.builder().apiKey("test-token")
                     .baseUri(URI.create("http://127.0.0.1:" + server.getAddress().getPort())).build();
-            var page = directory.resolve("index.html");
+            var startDate = LocalDate.now(ZoneId.of("Europe/Berlin"));
+            var page = directory.resolve("Ortsindex #1.html");
             try (var context = new SpringApplicationBuilder(RundenbuchApplication.class)
                     .initializers(application -> ((GenericApplicationContext) application).registerBean("fixtureClient",
                             BggClient.class, () -> BggClient.builder().config(config).build(), bean -> bean.setPrimary(true)))
@@ -67,25 +82,34 @@ class GenerationTest {
                 assertEquals("JensG", context.getBean(ReportSettings.class).username());
             }
             assertEquals(3, pages.get());
-            String html = Files.readString(page);
+            assertEquals(1, coverRequests.get());
+            String index = Files.readString(page);
+            assertFalse(index.contains("Frankenthal (Jochen)"));
+            var frankenthal = locationPage(index, "Frankenthal (Ellen &amp; Jochen)");
+            var elsewhere = locationPage(index, "Anderswo");
+            var unknownLocation = locationPage(index, "Ohne Ortsangabe");
+            assertTrue(Files.readString(unknownLocation).contains("Ohne Ort"));
+            assertTrue(Files.readString(directory.resolve("assets/rundenbuch.css")).contains("--bs-primary:"));
+
+            String html = Files.readString(frankenthal);
             for (var value : List.of("01.04.2019", "05.06.2022", "3 Jahre, 2 Monate und 4 Tage",
                     "1 Tag, 2 Stunden und 3 Minuten", ">2020<", ">2021<", ">Jochen<", ">Torben<",
-                    ">Jens<", "Anna &amp; Co.", ">Lea<", ">8</strong>", ">2</strong>", "url(#slice-0)", "<image")) {
+                    ">Jens<", "Anna &amp; Co.", ">Lea<", ">9</strong>", ">3</strong>", "url(#slice-0)", "<image",
+                    "Erste Partie", "Letzte Partie", "Längste Pause", "2 Jahre, 2 Monate und 4 Tage", "0 Tage")) {
                 assertTrue(html.contains(value), value);
             }
             assertTrue(html.contains("<span>Von</span><strong class=\"time-total\">01.04.2019</strong>"));
             assertTrue(html.contains("<span>Bis</span><strong class=\"time-total\">05.06.2022</strong>"));
             assertTrue(html.contains("<span>Zeitspanne</span><strong class=\"time-total\">3 Jahre, 2 Monate und 4 Tage</strong>"));
-            assertTrue(html.contains(">Anzahl Spieltage</th>"));
-            int firstGame = html.indexOf("/boardgame/13\">CATAN</a>");
-            int secondGame = html.indexOf("/boardgame/9209\">Zug um Zug</a>");
+            assertTrue(html.contains(">Spieltage</th>"));
+            int firstGame = html.indexOf("href=\"spiel-13.html\">CATAN</a>");
+            int secondGame = html.indexOf("href=\"spiel-9209.html\">Zug um Zug</a>");
             assertTrue(firstGame >= 0 && secondGame > firstGame);
-            assertTrue(html.contains("<td class=\"text-end count\">2</td>"));
-            assertTrue(html.contains("<title>CATAN · 2 Spieltage</title>"));
+            assertTrue(html.indexOf("class=\"chart\"") < html.indexOf("class=\"game-table\""));
+            assertTrue(html.contains("<title>CATAN · 3 Spieltage</title>"));
             assertTrue(html.contains("<title>Zug um Zug · 1 Spieltag</title>"));
-            assertTrue(html.contains("class=\"chart-total\" text-anchor=\"middle\">3</text>"));
-            assertTrue(html.contains("M100 100 L100.00000 0.00000 A100 100 0 1 1 13.39746 150.00000 Z"));
-            for (var value : List.of("Frankenthal", "Nachbar von", "Freundeskreis Jochen", "Ausgefiltert", "test-token", "th:text")) {
+            assertTrue(html.contains("class=\"chart-total\" text-anchor=\"middle\">4</text>"));
+            for (var value : List.of("Frankenthal (Jochen)", "Nachbar von", "Freundeskreis Jochen", "Anderswo", "/play/details/103", "test-token", "th:text")) {
                 assertFalse(html.contains(value), value);
             }
             var georg = history(html, "Georg");
@@ -104,6 +128,29 @@ class GenerationTest {
             assertTrue(tim.substring(winningPlay).contains(">🏆<"));
             assertFalse(html.contains("Kein Sieg markiert") || html.contains("Sieg nicht erfasst") || html.contains(">Sieg<"));
             assertTrue(tim.indexOf("Zug um Zug") < tim.indexOf("01.04.2019"));
+
+            String catanFrankenthal = Files.readString(frankenthal.resolveSibling("spiel-13.html"));
+            String catanElsewhere = Files.readString(elsewhere.resolveSibling("spiel-13.html"));
+            String ticketToRide = Files.readString(frankenthal.resolveSibling("spiel-9209.html"));
+            assertTrue(catanFrankenthal.contains("Partien nach Jahren"));
+            for (var id : List.of(101, 102, 104)) {
+                assertTrue(catanFrankenthal.contains("https://boardgamegeek.com/play/details/" + id));
+            }
+            assertFalse(catanFrankenthal.contains("/play/details/103"));
+            assertTrue(catanElsewhere.contains("/play/details/103"));
+            assertTrue(catanElsewhere.contains("31.12.1998") && catanElsewhere.contains(">–</strong>"));
+            assertFalse(catanElsewhere.contains("/play/details/101"));
+            assertFalse(ticketToRide.contains("/play/details/"));
+            assertTrue(catanFrankenthal.contains("href=\"index.html\">Zum Ortsbericht</a>"));
+            assertTrue(html.contains("href=\"../../Ortsindex%20%231.html\">Alle Spielorte</a>"));
+            assertTrue(catanFrankenthal.contains("href=\"../../assets/rundenbuch.css\""));
+            var dateTag = Pattern.compile("Generiert am <time datetime=\"([0-9-]+)\">").matcher(index);
+            assertTrue(dateTag.find());
+            var generationDate = LocalDate.parse(dateTag.group(1));
+            assertFalse(generationDate.isBefore(startDate) || generationDate.isAfter(LocalDate.now(ZoneId.of("Europe/Berlin"))));
+            for (var generated : List.of(html, catanFrankenthal, catanElsewhere, ticketToRide)) {
+                assertTrue(generated.contains(dateTag.group()));
+            }
         } finally {
             server.stop(0);
         }
@@ -112,15 +159,21 @@ class GenerationTest {
     @Test
     void rendersAnEmptySelectionAndSingleGameChart() throws IOException {
         var output = directory.resolve("empty.html");
-        new ReportWriter().write(Report.from(List.of(), java.util.Map.of()), output);
+        new ReportWriter().write(List.of(), output);
         assertTrue(Files.readString(output).contains("keine Partien eingetragen"));
-        var entry = new Report.Entry(null, java.time.LocalDate.parse("2026-01-01"), 13, "CATAN", 3, 0,
-                java.util.Map.of("Jochen", false));
-        var report = Report.from(List.of(entry), java.util.Map.of());
+        var entry = new Report.Entry(null, LocalDate.parse("2026-01-01"), 13, "CATAN", 3, 0, Map.of("Jochen", false));
+        var report = Report.from(List.of(entry), Map.of());
         assertEquals(3, report.people().getFirst().rounds());
         assertEquals("0 Minuten", report.duration());
         assertEquals("0 Jahre, 0 Monate und 0 Tage", report.span());
         assertEquals(200, PieChart.slices(report).getFirst().width(), 0.0001);
+    }
+
+    private Path locationPage(String index, String name) {
+        var match = Pattern.compile("<a class=\"location-card panel\" href=\"([^\"]+)\">\\s*<h2>"
+                + Pattern.quote(name) + "</h2>").matcher(index);
+        assertTrue(match.find(), name);
+        return directory.resolve(match.group(1));
     }
 
     private static String history(String html, String name) {

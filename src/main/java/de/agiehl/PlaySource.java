@@ -6,9 +6,13 @@ import de.agiehl.bgg.request.PlaysRequest;
 import de.agiehl.bgg.request.ThingRequest;
 
 import java.net.URI;
+import java.text.Collator;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Gatherers;
@@ -20,13 +24,22 @@ final class PlaySource {
         this.client = client;
     }
 
-    Report load(ReportSettings settings) {
+    List<LocationReport> load(ReportSettings settings) {
         var request = PlaysRequest.builder().username(settings.username()).build();
-        var entries = client.plays().items(request)
-                .filter(play -> settings.location().equals(play.getLocation()))
-                .map(play -> entry(play, settings.names()))
+        var byLocation = new HashMap<String, List<Report.Entry>>();
+        client.plays().items(request).forEach(play -> {
+            var rawLocation = Objects.toString(play.getLocation(), "");
+            var location = settings.locations().getOrDefault(rawLocation, rawLocation);
+            byLocation.computeIfAbsent(location.isBlank() ? "" : location, key -> new ArrayList<>())
+                    .add(entry(play, settings.names()));
+        });
+        var covers = covers(byLocation.values().stream().flatMap(List::stream)
+                .map(Report.Entry::gameId).distinct().sorted().toList());
+        var german = Collator.getInstance(Locale.GERMAN);
+        return byLocation.entrySet().stream()
+                .map(group -> LocationReport.from(group.getKey(), Report.from(group.getValue(), covers)))
+                .sorted(Comparator.comparing(LocationReport::name, german).thenComparing(LocationReport::href))
                 .toList();
-        return Report.from(entries, covers(entries));
     }
 
     private static Report.Entry entry(Play play, Map<String, String> aliases) {
@@ -44,9 +57,9 @@ final class PlaySource {
                 quantity, minutes, winsByPlayer);
     }
 
-    private Map<Integer, String> covers(List<Report.Entry> entries) {
+    private Map<Integer, String> covers(List<Integer> gameIds) {
         var covers = new HashMap<Integer, String>();
-        entries.stream().map(Report.Entry::gameId).distinct().gather(Gatherers.windowFixed(20))
+        gameIds.stream().gather(Gatherers.windowFixed(20))
                 .map(ids -> client.things().fetch(ThingRequest.builder().ids(ids).build()))
                 .flatMap(response -> response.getItems().stream())
                 .forEach(game -> {

@@ -4,24 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#183c34">
-  <title>Rundenbuch · Unsere Spieleabende</title>
-  <style th:utext="${bootstrap}"></style>
-  <style th:utext="${theme}"></style>
+  <title th:text="|${locationName} · Rundenbuch|">Spielort · Rundenbuch</title>
+  <link rel="stylesheet" th:href="${stylesheetHref}">
 </head>
 <body id="oben">
 <a class="visually-hidden-focusable skip" href="#inhalt">Zum Inhalt</a>
 <header class="topbar">
   <div class="shell bar-inner">
-    <a class="brand" href="#oben"><span class="die mini five" aria-hidden="true"></span>Rundenbuch</a>
-    <nav aria-label="Seitennavigation" th:if="${report.playedDays() > 0}">
-      <a href="#spiele">Spiele</a><a href="#runde">Spielrunde</a><a href="#chronik">Chronik</a>
+    <a class="brand" th:href="${homeHref}"><span class="die mini five" aria-hidden="true"></span>Rundenbuch</a>
+    <nav aria-label="Seitennavigation">
+      <a th:href="${homeHref}">Alle Spielorte</a>
+      <th:block th:if="${report.playedDays() > 0}">
+        <a href="#spiele">Spiele</a><a href="#runde">Spielrunde</a><a href="#chronik">Chronik</a>
+      </th:block>
     </nav>
   </div>
 </header>
 <main id="inhalt" class="shell">
-  <section class="hero" aria-labelledby="title">
+  <section class="hero location-hero" aria-labelledby="title">
     <div class="hero-copy">
-      <h1 id="title">Unsere<br><em>Spieleabende.</em></h1>
+      <h1 id="title" th:text="${locationName}">Spielort</h1>
     </div>
     <div class="tableau" aria-hidden="true">
       <div class="board"><div class="board-ring"></div></div>
@@ -34,7 +36,7 @@
       <span class="chip chip-one"></span><span class="chip chip-two"></span>
     </div>
   </section>
-  <p class="empty-message" th:if="${report.playedDays() == 0}">Für diese Auswahl sind bei BoardGameGeek keine Partien eingetragen.</p>
+  <p class="empty-message" th:if="${report.playedDays() == 0}">Für diesen Spielort sind bei BoardGameGeek keine Partien eingetragen.</p>
   <div th:if="${report.playedDays() > 0}">
     <section class="metrics" aria-label="Spieleabende in Zahlen">
       <div class="metric"><span>Partien</span><strong th:text="${report.rounds()}"></strong></div>
@@ -66,16 +68,26 @@
           </svg>
           <figcaption>Spieltage pro Spiel</figcaption>
         </figure>
-        <div class="game-table" tabindex="0" role="region" aria-label="Alle Spiele nach Häufigkeit">
-          <table class="table align-middle mb-0">
-            <thead><tr><th scope="col">Spiel</th><th scope="col" class="text-end" aria-sort="descending">Anzahl Spieltage</th><th scope="col" class="text-end">Spielzeit</th></tr></thead>
-            <tbody><tr th:each="game : ${report.games()}">
-              <th scope="row"><div class="game-name">
+        <div class="game-table">
+          <table class="table align-middle mb-0" role="table" aria-label="Alle Spiele nach Häufigkeit">
+            <thead role="rowgroup"><tr role="row">
+              <th scope="col" role="columnheader">Spiel</th>
+              <th scope="col" role="columnheader" aria-sort="descending">Spieltage</th>
+              <th scope="col" role="columnheader">Spielzeit</th>
+              <th scope="col" role="columnheader">Erste Partie</th>
+              <th scope="col" role="columnheader">Letzte Partie</th>
+              <th scope="col" role="columnheader">Längste Pause</th>
+            </tr></thead>
+            <tbody role="rowgroup"><tr role="row" th:each="game : ${report.games()}">
+              <th scope="row" role="rowheader"><div class="game-name">
                 <span class="jacket" aria-hidden="true"><img th:if="${game.cover() != null}" th:src="${game.cover()}" loading="lazy" alt=""></span>
-                <a th:href="|https://boardgamegeek.com/boardgame/${game.id()}|" th:text="${game.title()}"></a>
+                <a th:href="${gameLinks.get(game.id())}" th:text="${game.title()}"></a>
               </div></th>
-              <td class="text-end count" th:text="${game.playedDays()}"></td>
-              <td class="text-end" th:text="${game.duration()}"></td>
+              <td role="cell" class="count"><span class="mobile-cell-label" aria-hidden="true">Spieltage</span><span th:text="${game.playedDays()}"></span></td>
+              <td role="cell"><span class="mobile-cell-label" aria-hidden="true">Spielzeit</span><span th:text="${game.duration()}"></span></td>
+              <td role="cell"><span class="mobile-cell-label" aria-hidden="true">Erste Partie</span><span th:text="${game.firstDate()}"></span></td>
+              <td role="cell"><span class="mobile-cell-label" aria-hidden="true">Letzte Partie</span><span th:text="${game.lastDate()}"></span></td>
+              <td role="cell" class="game-pause"><span class="mobile-cell-label" aria-hidden="true">Längste Pause</span><span th:text="${game.longestPause()}"></span></td>
             </tr></tbody>
           </table>
         </div>
@@ -97,9 +109,9 @@
                 </summary>
                 <ul class="history-list" tabindex="0" th:attr="aria-label=|Partien von ${person.name()}|">
                   <li th:each="participation : ${person.history()}" th:with="play=${participation.play()}">
-                    <strong><a th:if="${play.playId() != null and play.playId() > 0}"
-                               th:href="|https://boardgamegeek.com/play/details/${play.playId()}|"
-                               th:text="${play.title()}"></a><span th:unless="${play.playId() != null and play.playId() > 0}"
+                    <strong><a th:if="${play.playLink() != null}"
+                               th:href="${play.playLink()}"
+                               th:text="${play.title()}"></a><span th:unless="${play.playLink() != null}"
                                th:text="${play.title()}"></span></strong>
                     <span th:if="${play.quantity() > 1}" th:text="| · ${play.quantity()} Partien|"></span>
                     <div class="history-meta">
@@ -144,6 +156,10 @@
     </div>
   </div>
 </main>
-<footer class="shell"><span>Rundenbuch</span><a href="https://boardgamegeek.com/">Daten von BoardGameGeek</a></footer>
+<footer class="shell">
+  <span>Rundenbuch</span>
+  <p class="generation-date">Generiert am <time th:attr="datetime=${generatedDateIso}" th:text="${generatedDate}"></time></p>
+  <a href="https://boardgamegeek.com/">Daten von BoardGameGeek</a>
+</footer>
 </body>
 </html>

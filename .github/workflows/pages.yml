@@ -3,7 +3,8 @@ on:
   push:
     branches: [main, master]
   schedule:
-    - cron: '17 5 * * 5'
+    - cron: '17 5 * * FRI'
+      timezone: 'Europe/Berlin'
   workflow_dispatch:
 
 permissions:
@@ -44,11 +45,9 @@ jobs:
         env:
           BGG_API_KEY: ${{ secrets.BGG_API_KEY }}
           BGG_USERNAME: ${{ secrets.BGG_USERNAME }}
-          BGG_LOCATION: ${{ secrets.BGG_LOCATION }}
           SPRING_APPLICATION_JSON: ${{ secrets.BGG_CONFIG_JSON }}
         run: |
           if [ -z "$BGG_USERNAME" ]; then unset BGG_USERNAME; fi
-          if [ -z "$BGG_LOCATION" ]; then unset BGG_LOCATION; fi
           java -jar target/bgg-location-overview.jar --bgg.output=target/pages/index.html
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183c34">
+  <title th:text="|${details.game().title()} · ${location} · Rundenbuch|">Spielstatistik · Rundenbuch</title>
+  <link rel="stylesheet" th:href="${stylesheetHref}">
+</head>
+<body th:with="game=${details.game()}">
+<a class="visually-hidden-focusable skip" href="#inhalt">Zum Inhalt</a>
+<header class="topbar">
+  <div class="shell bar-inner">
+    <a class="brand" th:href="${indexHref}"><span class="die mini five" aria-hidden="true"></span>Rundenbuch</a>
+    <nav aria-label="Seitennavigation">
+      <a th:href="${locationHref}">Zum Ortsbericht</a><a href="#partien">Partien</a>
+    </nav>
+  </div>
+</header>
+<main id="inhalt" class="shell">
+  <section class="detail-hero" aria-labelledby="title">
+    <div class="detail-hero-copy">
+      <p class="detail-location" th:text="${location}"></p>
+      <h1 id="title" th:text="${game.title()}"></h1>
+      <p class="detail-date-range" th:if="${game.firstDate() != game.lastDate()}"
+         th:text="|${game.firstDate()} bis ${game.lastDate()}|"></p>
+      <p class="detail-date-range" th:if="${game.firstDate() == game.lastDate()}" th:text="${game.firstDate()}"></p>
+      <a class="detail-game-link" th:href="|https://boardgamegeek.com/boardgame/${game.id()}|">Spiel auf BoardGameGeek <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="detail-cover" th:if="${game.cover() != null}"><img th:src="${game.cover()}" alt=""></div>
+  </section>
+  <section class="metrics" aria-label="Das Spiel in Zahlen">
+    <div class="metric"><span>Partien</span><strong th:text="${game.rounds()}"></strong></div>
+    <div class="metric"><span>Spieltage</span><strong th:text="${game.playedDays()}"></strong></div>
+    <div class="metric"><span>Erfasste Spielzeit</span><strong class="time-total" th:text="${game.duration()}"></strong></div>
+    <div class="metric"><span>Ø Dauer pro Eintrag mit Zeitangabe</span><strong class="time-total" th:text="${details.averageDuration()}"></strong></div>
+  </section>
+  <div class="detail-stats">
+    <section class="section-block" aria-labelledby="jahre">
+      <h2 id="jahre">Partien nach Jahren</h2>
+      <div class="panel detail-panel">
+        <ul class="detail-bars">
+          <li th:each="year : ${details.years()}">
+            <div class="detail-bar-header">
+              <span th:text="${year.number()}"></span><strong th:text="${year.roundsLabel()}"></strong>
+            </div>
+            <meter min="0" th:max="${details.peakYearRounds()}" th:value="${year.rounds()}" aria-hidden="true"></meter>
+          </li>
+        </ul>
+        <p class="detail-pause"><span>Längste Pause</span><strong th:text="${game.longestPause()}"></strong></p>
+      </div>
+    </section>
+    <section class="section-block" aria-labelledby="spielrunde">
+      <h2 id="spielrunde">Die Spielrunde</h2>
+      <div class="panel detail-panel">
+        <p class="mb-0" th:if="${details.players().isEmpty()}">Keine Spielernamen erfasst.</p>
+        <ul class="detail-bars detail-player-bars" th:unless="${details.players().isEmpty()}">
+          <li th:each="player : ${details.players()}">
+            <div class="detail-bar-header">
+              <span th:text="${player.name()}"></span>
+              <strong th:text="|${player.rounds()} ${player.rounds() == 1 ? 'Partie' : 'Partien'}|"></strong>
+            </div>
+            <meter min="0" th:max="${details.players().getFirst().rounds()}" th:value="${player.rounds()}" aria-hidden="true"></meter>
+            <span class="detail-win-count" th:if="${player.wins() > 0}" th:text="${player.winLabel()}"></span>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </div>
+  <section class="section-block" aria-labelledby="spieldauer" th:if="${details.durationStats() != null}"
+           th:with="stats=${details.durationStats()}">
+    <h2 id="spieldauer">Dauer einzelner Partien</h2>
+    <div class="panel detail-panel">
+      <p class="detail-duration-source" th:text="|${stats.sampleLabel()} mit genau einer Partie und erfasster Dauer|"></p>
+      <dl class="detail-durations">
+        <div th:if="${stats.sampleSize() > 1}"><dt>Kürzeste Partie</dt><dd th:text="${stats.shortest()}"></dd></div>
+        <div><dt th:text="${stats.sampleSize() > 1 ? 'Typische Dauer (Median)' : 'Erfasste Dauer'}"></dt>
+          <dd th:text="${stats.median()}"></dd></div>
+        <div th:if="${stats.sampleSize() > 1}"><dt>Längste Partie</dt><dd th:text="${stats.longest()}"></dd></div>
+      </dl>
+    </div>
+  </section>
+  <section class="section-block" id="partien">
+    <h2>Aufgezeichnete Partien</h2>
+    <ol class="panel detail-history">
+      <li class="detail-entry" th:each="record : ${details.plays()}" th:with="play=${record.entry()}">
+        <div class="detail-entry-header">
+          <strong><time th:attr="datetime=${play.date()}" th:text="${play.dateLabel()}"></time></strong>
+          <a class="detail-play-link" th:if="${play.playLink() != null}" th:href="${play.playLink()}">BGG-Partie<span
+              class="visually-hidden" th:text="| vom ${play.dateLabel()}|"></span> <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="detail-entry-meta"><span th:text="${record.roundsLabel()}"></span><span th:text="${play.duration()}"></span></p>
+        <ul class="detail-participants" th:unless="${record.participants().isEmpty()}" aria-label="Spielerinnen und Spieler">
+          <li th:each="player : ${record.participants()}" th:classappend="${player.won() ? 'detail-winner' : ''}">
+            <span th:text="${player.name()}"></span><span th:if="${player.won()}" class="detail-winner-label">Sieg</span>
+          </li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+</main>
+<footer class="shell">
+  <span>Rundenbuch</span>
+  <p class="generation-date">Generiert am <time th:attr="datetime=${generatedDateIso}" th:text="${generatedDate}"></time></p>
+  <a href="https://boardgamegeek.com/">Daten von BoardGameGeek</a>
+</footer>
+</body>
+</html>

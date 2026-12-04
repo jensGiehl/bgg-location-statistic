@@ -6,38 +6,88 @@ import org.thymeleaf.context.Context;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
 import java.io.IOException;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 final class ReportWriter {
-    void write(Report report, Path output) throws IOException {
+    private static final String STYLESHEET = "assets/rundenbuch.css";
+    private static final String LOCATION_STYLESHEET = "../../" + STYLESHEET;
+
+    private record PendingFile(Path temporary, Path output) {
+        void publish() throws IOException {
+            try {
+                Files.move(temporary, output, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, output, StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+    }
+
+    void write(List<LocationReport> locations, Path output) throws IOException {
         var resolver = new ClassLoaderTemplateResolver();
         resolver.setCharacterEncoding(StandardCharsets.UTF_8.name());
         var engine = new TemplateEngine();
         engine.setTemplateResolver(resolver);
-        var context = new Context(Locale.GERMAN);
-        context.setVariable("report", report);
-        context.setVariable("slices", PieChart.slices(report));
-        context.setVariable("bootstrap", resource("META-INF/resources/webjars/bootstrap/5.3.8/css/bootstrap.min.css"));
-        context.setVariable("theme", resource("report.css"));
-        var directory = Files.createDirectories(output.toAbsolutePath().getParent());
-        var pending = Files.createTempFile(directory, "rundenbuch-", ".tmp");
+        var date = LocalDate.now(ZoneId.of("Europe/Berlin"));
+        var index = output.toAbsolutePath().normalize();
+        var directory = index.getParent();
+        var indexHref = "../../" + URLEncoder.encode(index.getFileName().toString(), StandardCharsets.UTF_8).replace("+", "%20");
+        var pending = new ArrayList<PendingFile>();
         try {
-            try (var writer = Files.newBufferedWriter(pending, StandardCharsets.UTF_8)) {
-                engine.process("report.html", context, writer);
+            var css = String.join("\n", resource("META-INF/resources/webjars/bootstrap/5.3.8/css/bootstrap.min.css"),
+                    resource("report.css"), resource("game.css"));
+            stage(pending, directory.resolve(STYLESHEET), css);
+            for (var location : locations) {
+                var locationPage = directory.resolve(location.href());
+                var report = location.report();
+                var gameLinks = report.games().stream().collect(Collectors.toMap(Report.Game::id,
+                        game -> "spiel-" + game.id() + ".html"));
+                for (var game : report.games()) {
+                    var gameContext = context(date, LOCATION_STYLESHEET, Map.of(
+                            "details", GameDetails.from(game), "location", location.name(), "indexHref", indexHref,
+                            "locationHref", locationPage.getFileName().toString()));
+                    stage(pending, locationPage.resolveSibling(gameLinks.get(game.id())), engine.process("game.html", gameContext));
+                }
+                var locationContext = context(date, LOCATION_STYLESHEET, Map.of(
+                        "report", report, "slices", PieChart.slices(report), "locationName", location.name(),
+                        "homeHref", indexHref, "gameLinks", gameLinks));
+                stage(pending, locationPage, engine.process("report.html", locationContext));
             }
-            try {
-                Files.move(pending, output, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException ignored) {
-                Files.move(pending, output, StandardCopyOption.REPLACE_EXISTING);
+            stage(pending, index, engine.process("index.html", context(date, STYLESHEET, Map.of("locations", locations))));
+            for (var file : pending) {
+                file.publish();
             }
         } finally {
-            Files.deleteIfExists(pending);
+            for (var file : pending) {
+                Files.deleteIfExists(file.temporary());
+            }
         }
+    }
+
+    private static Context context(LocalDate date, String stylesheet, Map<String, Object> variables) {
+        var context = new Context(Locale.GERMAN, variables);
+        context.setVariable("generatedDate", Formats.date(date));
+        context.setVariable("generatedDateIso", date.toString());
+        context.setVariable("stylesheetHref", stylesheet);
+        return context;
+    }
+
+    private static void stage(List<PendingFile> pending, Path output, String contents) throws IOException {
+        var directory = Files.createDirectories(output.getParent());
+        var temporary = Files.createTempFile(directory, "rundenbuch-", ".tmp");
+        pending.add(new PendingFile(temporary, output));
+        Files.writeString(temporary, contents, StandardCharsets.UTF_8);
     }
 
     private static String resource(String path) throws IOException {

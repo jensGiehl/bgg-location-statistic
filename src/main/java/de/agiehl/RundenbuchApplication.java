@@ -26,8 +26,8 @@ public class RundenbuchApplication {
     CommandLineRunner generate(ReportSettings settings, BggClient client) {
         return args -> {
             var source = new PlaySource(client);
-            var report = source.load(settings);
-            new ReportWriter().write(report, settings.output());
+            var locations = source.load(settings);
+            new ReportWriter().write(locations, settings.output());
         };
     }
 }

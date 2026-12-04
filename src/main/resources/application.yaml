@@ -5,7 +5,6 @@ spring:
 
 bgg:
   username: "${BGG_USERNAME:JensG}"
-  location: "${BGG_LOCATION:Frankenthal (Jochen)}"
   api-key: "${BGG_API_KEY:}"
   output: target/pages/index.html
   names:
@@ -13,3 +12,5 @@ bgg:
     "[Torben (Nachbar von Jochen)]": Torben
     "[Georg (Freundeskreis Jochen)]": Georg
     "[Tim (Freundeskreis Jochen)]": Tim
+  locations:
+    "[Frankenthal (Jochen)]": "Frankenthal (Ellen & Jochen)"

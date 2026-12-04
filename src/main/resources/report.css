@@ -19,7 +19,7 @@ a:hover { color: #39755c; }
 .bar-inner { justify-content: space-between; gap: .5rem; min-height: 65px; flex-wrap: wrap; padding-block: .65rem; }
 .brand { gap: .5rem; font-size: clamp(1.25rem, 4.7vw, 1.7rem); font-weight: bold; letter-spacing: -.05em; }
 .brand, nav a { text-decoration: none; }
-nav { gap: clamp(.65rem, 2.6vw, 2rem); font-weight: 600; font-size: .875rem; }
+nav { flex-wrap: wrap; gap: .35rem clamp(.65rem, 2.6vw, 2rem); font-weight: 600; font-size: .875rem; }
 nav a:hover { text-decoration: underline; }
 .skip:focus { position: fixed; z-index: 5; padding: .5rem; background: white; }
 .die { --pips: var(--card); --dot: 9%; display: inline-block; border-radius: 22%; background-color: #244f42; }
@@ -39,6 +39,9 @@ nav a:hover { text-decoration: underline; }
 .hero-copy { position: relative; z-index: 1; padding: clamp(1.7rem, 5vw, 4.2rem); }
 h1 { font-size: clamp(3rem, 6.7vw, 5.9rem); line-height: .98; font-weight: 500; letter-spacing: -.065em; margin-bottom: 1.4rem; }
 h1 em { color: #f3ce85; font-weight: normal; }
+.location-hero .hero-copy { align-self: center; }
+.location-hero h1, .index-hero h1 { margin: 0; }
+.location-hero h1 { font-size: clamp(2.35rem, 6.2vw, 5.25rem); overflow-wrap: anywhere; }
 .tableau { position: relative; height: 7.5rem; width: 100%; pointer-events: none; }
 .board { position: absolute; inset: -20% -12% -100% 21%; background-color: #31574a; transform: rotate(-17deg);
   background-image: repeating-linear-gradient(90deg, #e0c99030 0 1px, transparent 1px 2.3rem), repeating-linear-gradient(0deg, #e0c99030 0 1px, transparent 1px 2.3rem); border: .4rem double #a5aa87; }
@@ -62,23 +65,32 @@ h1 em { color: #f3ce85; font-weight: normal; }
 .metric .time-total { font-size: clamp(1.3rem, 2.1vw, 1.85rem); line-height: 1.12; }
 .section-block { margin-top: clamp(2rem, 5vw, 3.45rem); min-width: 0; scroll-margin-top: 1.3rem; }
 h2 { font-size: clamp(1.9rem, 3.3vw, 2.65rem); letter-spacing: -.055em; margin: 0 0 1.05rem; font-weight: 500; }
+.locations-list { display: grid; gap: .85rem; list-style: none; padding: 0; margin: 1.4rem 0 0; }
+.location-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; align-items: start; gap: .85rem 1rem; height: 100%; padding: clamp(1rem, 2.3vw, 1.45rem); text-decoration: none; }
+.location-card:hover { border-color: #708e78; }
+.location-card:hover h2 { text-decoration: underline; }
+.location-card h2 { margin: 0; font-size: clamp(1.45rem, 2.4vw, 2rem); overflow-wrap: anywhere; }
+.location-card-arrow { display: grid; place-items: center; width: 1.9rem; aspect-ratio: 1; border-radius: 50%; background: #e8eee1; color: var(--forest); }
+.location-card-stats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3rem .9rem; color: var(--muted); font-size: .875rem; }
+.location-card-stats strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .game-panel { overflow: hidden; }
-.chart { display: grid; place-items: center; align-content: center; gap: .8rem; margin: 0; padding: 1.6rem; background: #eeefe4; }
-.chart svg { width: min(75%, 215px); height: auto; filter: drop-shadow(0 3px 3px #263e311a); }
+.chart { display: grid; place-items: center; gap: .8rem; margin: 0; padding: clamp(1.15rem, 3vw, 2.4rem); background: #eeefe4; border-bottom: 1px solid var(--rule); }
+.chart svg { width: min(100%, 24rem); height: auto; filter: drop-shadow(0 3px 3px #263e311a); }
 .chart-total { font-size: 34px; fill: var(--ink); }
 .chart-unit { font-size: 10px; fill: var(--muted); }
 figcaption, .legend, .hint { font-size: .875rem; color: var(--muted); }
-.game-table { min-width: 0; max-height: 24rem; overflow: auto; scrollbar-color: #a0af9f transparent; }
 .table { --bs-table-bg: var(--card); --bs-table-color: var(--ink); --bs-table-border-color: var(--rule); }
-.table thead { position: sticky; inset-block-start: 0; z-index: 1; }
-.table td, .table th { padding: .7rem .45rem; }
 .table td { font-size: .9rem; }
-.table :is(td,th):first-child { padding-left: .85rem; }
-.table :is(td,th):last-child { padding-right: .85rem; }
-.table tbody tr:last-child > * { border-bottom: 0; }
+.game-table .table, .game-table tbody { display: block; }
+.game-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.game-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem 1rem; padding: .85rem; }
+.game-table tbody tr + tr { border-top: 1px solid var(--rule); }
+.game-table tbody tr > * { border: 0; padding: 0; }
+.game-table tbody :is(th, .game-pause) { grid-column: 1 / -1; }
+.mobile-cell-label { display: block; font-size: .78rem; font-weight: 600; color: var(--muted); }
 .game-name { display: flex; align-items: center; gap: .6rem; }
-.game-name a { text-decoration: none; overflow-wrap: anywhere; font-weight: 600; }
-.game-name a:hover { text-decoration: underline; }
+.game-name a { text-decoration-color: #9cac95; overflow-wrap: anywhere; font-weight: 600; }
+.game-name a:hover { text-decoration-color: currentColor; }
 .jacket { flex: 0 0 2.15rem; height: 2.5rem; border-radius: 3px; overflow: hidden; border: 1px solid #37443922;
   background: repeating-linear-gradient(45deg,#345342 0 4px,#738370 4px 6px); }
 .jacket img { width: 100%; height: 100%; object-fit: cover; }
@@ -124,17 +136,16 @@ details[open] > summary .year-label::before { transform: rotate(90deg); }
 .empty-message { margin: 2rem 0; }
 footer { justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: var(--muted); padding: 1.3rem 0; margin-top: 3rem; border-top: 1px solid var(--rule); font-size: .875rem; }
 footer > span { font-size: 1.1rem; font-weight: 600; }
+.generation-date { margin: 0; }
 @media (max-width: 430px) {
   h1 { font-size: clamp(2.45rem, 13vw, 3.4rem); }
-  .game-table .table, .game-table :is(thead, tbody) { display: block; }
-  .game-table tr { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; padding: .65rem .85rem; border-bottom: 1px solid var(--rule); background: var(--card); }
-  .game-table .table tr > * { border: 0; padding: 0; }
-  .game-table thead th:last-child { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-  .game-table tbody td:last-child { grid-column: 1 / -1; text-align: left !important; margin: .15rem 0 0 2.75rem; color: var(--muted); }
-  .game-table tbody td:last-child::before { content: "Spielzeit · "; }
-  .game-table tbody tr:last-child { border-bottom: 0; }
   .month-key span:not(:first-child) { overflow: hidden; font-size: 0; }
   .month-key span:not(:first-child)::first-letter { font-size: .8rem; }
+}
+@media (min-width: 520px) {
+  .locations-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .game-table tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .game-table tbody .game-pause { grid-column: auto; }
 }
 @media (min-width: 650px) {
   .hero { display: grid; grid-template-columns: 55% 45%; }
@@ -146,11 +157,23 @@ footer > span { font-size: 1.1rem; font-weight: 600; }
   .metrics { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .period-span { grid-column: span 2; }
   .metric { padding: 1.3rem; }
-  .game-panel { display: grid; grid-template-columns: 32% minmax(0,1fr); }
-  .table :is(td,th):first-child { padding-left: 1.4rem; }
-  .table :is(td,th):last-child { padding-right: 1.4rem; }
   .jacket { flex-basis: 2.6rem; height: 2.9rem; }
+}
+@media (min-width: 770px) {
+  .game-table .table { display: table; }
+  .game-table thead { position: static; display: table-header-group; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .game-table tbody { display: table-row-group; }
+  .game-table tbody tr { display: table-row; }
+  .game-table tbody tr + tr { border-top: 0; }
+  .game-table :is(thead, tbody) tr > * { padding: .7rem .65rem; border-bottom: 1px solid var(--rule); }
+  .game-table tr > :first-child { padding-left: 1.4rem; }
+  .game-table tr > :last-child { padding-right: 1.4rem; }
+  .game-table tbody tr:last-child > * { border-bottom: 0; }
+  .game-table tr > :nth-child(2) { text-align: center; }
+  .game-table tr > :nth-child(4), .game-table tr > :nth-child(5) { white-space: nowrap; }
+  .mobile-cell-label { display: none; }
 }
 @media (min-width: 900px) {
   .lower-layout { display: grid; grid-template-columns: 1fr 1.55fr; gap: 1.4rem; align-items: start; }
+  .locations-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

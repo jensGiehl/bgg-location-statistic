@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183c34">
+  <title>Alle Spielorte · Rundenbuch</title>
+  <link rel="stylesheet" th:href="${stylesheetHref}">
+</head>
+<body id="oben">
+<a class="visually-hidden-focusable skip" href="#inhalt">Zum Inhalt</a>
+<header class="topbar">
+  <div class="shell bar-inner">
+    <a class="brand" href="#oben"><span class="die mini five" aria-hidden="true"></span>Rundenbuch</a>
+  </div>
+</header>
+<main id="inhalt" class="shell">
+  <section class="hero index-hero" aria-labelledby="title">
+    <div class="hero-copy">
+      <h1 id="title">Unsere<br><em>Spielorte.</em></h1>
+    </div>
+    <div class="tableau" aria-hidden="true">
+      <div class="board"><div class="board-ring"></div></div>
+      <div class="box-art"><span class="box-pattern"></span></div>
+      <span class="die hero-die five"></span><span class="die second-die two"></span>
+      <span class="chip chip-one"></span><span class="chip chip-two"></span>
+    </div>
+  </section>
+  <p class="empty-message" th:if="${locations.isEmpty()}">Bei BoardGameGeek sind keine Partien eingetragen.</p>
+  <ul class="locations-list" role="list" th:unless="${locations.isEmpty()}">
+    <li th:each="location : ${locations}">
+      <a class="location-card panel" th:href="${location.href()}">
+        <h2 th:text="${location.name()}"></h2>
+        <span class="location-card-arrow" aria-hidden="true">→</span>
+        <span class="location-card-stats">
+          <span><strong th:text="${location.rounds()}"></strong> <span th:text="${location.rounds() == 1 ? 'Partie' : 'Partien'}"></span></span>
+          <span><strong th:text="${location.playedDays()}"></strong> <span th:text="${location.playedDays() == 1 ? 'Spieltag' : 'Spieltage'}"></span></span>
+          <span><strong th:text="${location.gameCount()}"></strong> <span th:text="${location.gameCount() == 1 ? 'Spiel' : 'Spiele'}"></span></span>
+        </span>
+      </a>
+    </li>
+  </ul>
+</main>
+<footer class="shell">
+  <span>Rundenbuch</span>
+  <p class="generation-date">Generiert am <time th:attr="datetime=${generatedDateIso}" th:text="${generatedDate}"></time></p>
+  <a href="https://boardgamegeek.com/">Daten von BoardGameGeek</a>
+</footer>
+</body>
+</html>
