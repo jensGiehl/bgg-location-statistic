@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#183c34">
   <title th:text="|${locationName} · Rundenbuch|">Spielort · Rundenbuch</title>
   <link rel="stylesheet" th:href="${stylesheetHref}">
+  <script defer th:src="${tableSortHref}"></script>
 </head>
 <body id="oben">
 <a class="visually-hidden-focusable skip" href="#inhalt">Zum Inhalt</a>
@@ -69,25 +70,25 @@
           <figcaption>Spieltage pro Spiel</figcaption>
         </figure>
         <div class="game-table">
-          <table class="table align-middle mb-0" role="table" aria-label="Alle Spiele nach Häufigkeit">
+          <table class="table align-middle mb-0" role="table" aria-label="Alle Spiele" data-sortable>
             <thead role="rowgroup"><tr role="row">
               <th scope="col" role="columnheader">Spiel</th>
-              <th scope="col" role="columnheader" aria-sort="descending">Spieltage</th>
-              <th scope="col" role="columnheader">Spielzeit</th>
-              <th scope="col" role="columnheader">Erste Partie</th>
-              <th scope="col" role="columnheader">Letzte Partie</th>
-              <th scope="col" role="columnheader">Längste Pause</th>
+              <th scope="col" role="columnheader" data-sort-type="number" aria-sort="descending">Spieltage</th>
+              <th scope="col" role="columnheader" data-sort-type="number">Spielzeit</th>
+              <th scope="col" role="columnheader" data-sort-type="number">Erste Partie</th>
+              <th scope="col" role="columnheader" data-sort-type="number">Letzte Partie</th>
+              <th scope="col" role="columnheader" data-sort-type="number">Längste Pause</th>
             </tr></thead>
             <tbody role="rowgroup"><tr role="row" th:each="game : ${report.games()}">
               <th scope="row" role="rowheader"><div class="game-name">
                 <span class="jacket" aria-hidden="true"><img th:if="${game.cover() != null}" th:src="${game.cover()}" loading="lazy" alt=""></span>
                 <a th:href="${gameLinks.get(game.id())}" th:text="${game.title()}"></a>
               </div></th>
-              <td role="cell" class="count"><span class="mobile-cell-label" aria-hidden="true">Spieltage</span><span th:text="${game.playedDays()}"></span></td>
-              <td role="cell"><span class="mobile-cell-label" aria-hidden="true">Spielzeit</span><span th:text="${game.duration()}"></span></td>
-              <td role="cell"><span class="mobile-cell-label" aria-hidden="true">Erste Partie</span><span th:text="${game.firstDate()}"></span></td>
-              <td role="cell"><span class="mobile-cell-label" aria-hidden="true">Letzte Partie</span><span th:text="${game.lastDate()}"></span></td>
-              <td role="cell" class="game-pause"><span class="mobile-cell-label" aria-hidden="true">Längste Pause</span><span th:text="${game.longestPause()}"></span></td>
+              <td role="cell" class="count" th:attr="data-sort-value=${game.playedDays()}"><span class="mobile-cell-label" aria-hidden="true">Spieltage</span><span th:text="${game.playedDays()}"></span></td>
+              <td role="cell" th:attr="data-sort-value=${game.minutes()}"><span class="mobile-cell-label" aria-hidden="true">Spielzeit</span><span th:text="${game.duration()}"></span></td>
+              <td role="cell" th:attr="data-sort-value=${game.firstPlayedOn().toEpochDay()}"><span class="mobile-cell-label" aria-hidden="true">Erste Partie</span><span th:text="${game.firstDate()}"></span></td>
+              <td role="cell" th:attr="data-sort-value=${game.lastPlayedOn().toEpochDay()}"><span class="mobile-cell-label" aria-hidden="true">Letzte Partie</span><span th:text="${game.lastDate()}"></span></td>
+              <td role="cell" class="game-pause" th:attr="data-sort-value=${game.longestPauseDays()}"><span class="mobile-cell-label" aria-hidden="true">Längste Pause</span><span th:text="${game.longestPause()}"></span></td>
             </tr></tbody>
           </table>
         </div>

@@ -45,11 +45,28 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
     }
 
     public record Game(int id, String title, long rounds, long playedDays, long minutes, String cover,
-                       String firstDate, String lastDate, String longestPause, List<Entry> entries) {
+                       LocalDate firstPlayedOn, LocalDate lastPlayedOn, Pause longestGap, List<Entry> entries) {
         public String duration() {
             return Formats.duration(minutes);
         }
+
+        public String firstDate() {
+            return Formats.date(firstPlayedOn);
+        }
+
+        public String lastDate() {
+            return Formats.date(lastPlayedOn);
+        }
+
+        public String longestPause() {
+            return longestGap == null ? "-" : Formats.compactPeriod(Period.between(longestGap.start(), longestGap.end()));
+        }
+
+        public Long longestPauseDays() {
+            return longestGap == null ? null : ChronoUnit.DAYS.between(longestGap.start(), longestGap.end());
+        }
     }
+    public record Pause(LocalDate start, LocalDate end) {}
     public record Participation(Entry play, boolean won) {}
     public record Person(String name, List<Participation> history, long rounds) {}
 
@@ -64,8 +81,7 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
             long rounds = count(plays);
             return new Game(group.getKey(), plays.getFirst().title(), rounds, dates.size(),
                     plays.stream().mapToLong(Entry::minutes).sum(), covers.get(group.getKey()),
-                    Formats.date(dates.getFirst()), Formats.date(dates.getLast()),
-                    longestPause(dates), List.copyOf(plays));
+                    dates.getFirst(), dates.getLast(), longestPause(dates), List.copyOf(plays));
         }).sorted(Comparator.comparingLong(Game::playedDays).reversed().thenComparing(Game::title)
                 .thenComparingInt(Game::id)).toList();
 
@@ -77,22 +93,19 @@ public record Report(List<Game> games, List<Person> people, List<Timeline.Year> 
                 Formats.date(first), Formats.date(last), Formats.period(Period.between(first, last)));
     }
 
-    private static String longestPause(List<LocalDate> dates) {
-        if (dates.size() < 2) {
-            return "-";
-        }
+    private static Pause longestPause(List<LocalDate> dates) {
         long longestDays = 0;
-        var longest = Period.ZERO;
+        Pause longest = null;
         for (int index = 1; index < dates.size(); index++) {
             var previous = dates.get(index - 1);
             var current = dates.get(index);
             long days = ChronoUnit.DAYS.between(previous, current);
             if (days > longestDays) {
                 longestDays = days;
-                longest = Period.between(previous, current);
+                longest = new Pause(previous, current);
             }
         }
-        return Formats.compactPeriod(longest);
+        return longest;
     }
 
     static List<Person> people(List<Entry> entries) {

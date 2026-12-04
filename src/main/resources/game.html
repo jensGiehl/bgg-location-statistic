@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#183c34">
   <title th:text="|${details.game().title()} · ${location} · Rundenbuch|">Spielstatistik · Rundenbuch</title>
   <link rel="stylesheet" th:href="${stylesheetHref}">
+  <script defer th:src="${tableSortHref}"></script>
 </head>
 <body th:with="game=${details.game()}">
 <a class="visually-hidden-focusable skip" href="#inhalt">Zum Inhalt</a>
@@ -39,13 +40,17 @@
     <section class="section-block" aria-labelledby="jahre">
       <h2 id="jahre">Jahresverlauf</h2>
       <div class="panel detail-panel">
-        <table class="detail-year-table" aria-labelledby="jahre">
-          <thead><tr><th scope="col">Jahr</th><th scope="col">Partien nach Jahren</th><th scope="col">Spieltage nach Jahren</th></tr></thead>
+        <table class="detail-year-table" aria-labelledby="jahre" data-sortable>
+          <thead><tr>
+            <th scope="col" data-sort-type="number" aria-sort="ascending">Jahr</th>
+            <th scope="col" data-sort-type="number">Partien nach Jahren</th>
+            <th scope="col" data-sort-type="number">Spieltage nach Jahren</th>
+          </tr></thead>
           <tbody><tr th:each="year : ${details.years()}">
-            <th scope="row" th:text="${year.number()}"></th>
-            <td><strong th:text="${year.roundsLabel()}"></strong>
+            <th scope="row" th:attr="data-sort-value=${year.number()}" th:text="${year.number()}"></th>
+            <td th:attr="data-sort-value=${year.rounds()}"><strong th:text="${year.roundsLabel()}"></strong>
               <meter min="0" th:max="${details.peakYearCount()}" th:value="${year.rounds()}" aria-hidden="true"></meter></td>
-            <td><strong th:text="${year.playedDaysLabel()}"></strong>
+            <td th:attr="data-sort-value=${year.playedDays()}"><strong th:text="${year.playedDaysLabel()}"></strong>
               <meter class="detail-played-days-bar" min="0" th:max="${details.peakYearCount()}" th:value="${year.playedDays()}" aria-hidden="true"></meter></td>
           </tr></tbody>
         </table>

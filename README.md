@@ -40,7 +40,7 @@ mvn -B -ntp clean verify
 java -jar target/bgg-location-overview.jar
 ```
 
-Alle Einstellungen lassen sich als Spring-Boot-Parameter übergeben. `bgg.output` gibt die Datei für die Startseite an. Die Ortsberichte, Spielseiten und das Stylesheet landen in Unterordnern daneben. Der folgende Aufruf funktioniert in Bash und PowerShell.
+Alle Einstellungen lassen sich als Spring-Boot-Parameter übergeben. `bgg.output` gibt die Datei für die Startseite an. Die Ortsberichte, Spielseiten und gemeinsamen Dateien für Gestaltung und Tabellensortierung landen in Unterordnern daneben. Der folgende Aufruf funktioniert in Bash und PowerShell.
 
 ```sh
 java -jar target/bgg-location-overview.jar --bgg.username=JensG "--bgg.names.[Jens G.]=Jens" "--bgg.locations.[Frankenthal (Jochen)]=Frankenthal (Ellen & Jochen)" --bgg.output=target/pages/index.html
@@ -50,7 +50,7 @@ java -jar target/bgg-location-overview.jar --bgg.username=JensG "--bgg.names.[Je
 
 - Der Generator liest alle Play-Seiten und gruppiert die Partien nach dem gemappten Ortsnamen. Mehrere Originalnamen mit demselben Ziel bilden einen gemeinsamen Ort. Partien ohne Ort werden unter **Ohne Ortsangabe** zusammengefasst. Die Ortsfilter gelten für diese Gruppen am Tag der Generierung in der Zeitzone `Europe/Berlin`.
 - Jeder Ortsbericht zeigt den ersten und letzten Spieltag sowie die Zeitspanne dazwischen. Mehrere Einträge am selben Datum zählen als ein Spieltag.
-- Die Spieleliste ist nach Anzahl der Spieltage absteigend sortiert. Bei Gleichstand entscheidet der Spieltitel. Pro Spiel stehen dort das erste und letzte Partiedatum und die längste Pause zwischen zwei aufeinanderfolgenden Partien an diesem Ort. Hat ein Spiel nur einen Spieltag, steht bei der längsten Pause `-`.
+- In der Spieleliste und im Jahresverlauf lässt sich jede Spalte über ihre Überschrift auf- oder absteigend sortieren. Die Spieleliste startet mit den meisten Spieltagen zuerst. Bei Gleichstand entscheidet der Spieltitel. Der Jahresverlauf startet mit dem frühesten Jahr. Pro Spiel stehen in der Spieleliste das erste und letzte Partiedatum und die längste Pause zwischen zwei aufeinanderfolgenden Partien an diesem Ort. Hat ein Spiel nur einen Spieltag, steht bei der längsten Pause `-`. Beim Sortieren nach der längsten Pause bleiben diese Spiele am Tabellenende.
 - Für Partien und Teilnahmen zählt die BGG-Menge `quantity`. Die protokollierte Dauer `length` wird als Gesamtzeit des jeweiligen Eintrags einmal addiert. Fehlende Minuten zählen als null. Spieleliste und Kreisdiagramm zählen je BGG-Spiel-ID die verschiedenen Spieltage. Wurden an einem Datum mehrere Spiele gespielt, zählt das Datum im Diagramm einmal je Spiel. Die Mitte zeigt die Summe dieser Spieltage.
 - Die Standardnamen sind **Jochen** für `Jochen (Frankenthal)`, **Torben** für `Torben (Nachbar von Jochen)`, **Georg** für `Georg (Freundeskreis Jochen)` und **Tim** für `Tim (Freundeskreis Jochen)`. Weitere Mappings ergänzen diese Vorgaben oder überschreiben einzelne Namen. Ansonsten bleibt der erfasste Name erhalten. Bei leerem Namensfeld dient der BGG-Benutzername als Ersatz. Gleiche Anzeigenamen zählen innerhalb eines Eintrags einmal.
 - Ein Klick auf einen Namen öffnet die persönlichen Partien, neueste zuerst. Der Spieltitel führt zum jeweiligen Partieprotokoll auf BoardGameGeek. Neben Datum und Dauer erscheint ein 🏆, wenn für diese Person ein Sieg eingetragen ist. Bei einem Sammeleintrag stehen die Anzahl der Partien und deren Gesamtdauer zusammen.

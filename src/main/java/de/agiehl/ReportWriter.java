@@ -21,7 +21,8 @@ import java.util.stream.Collectors;
 
 final class ReportWriter {
     private static final String STYLESHEET = "assets/rundenbuch.css";
-    private static final String LOCATION_STYLESHEET = "../../" + STYLESHEET;
+    private static final String TABLE_SORT = "assets/table-sort.js";
+    private static final String LOCATION_ASSET_PREFIX = "../../";
 
     private record PendingFile(Path temporary, Path output) {
         void publish() throws IOException {
@@ -46,23 +47,24 @@ final class ReportWriter {
             var css = String.join("\n", resource("META-INF/resources/webjars/bootstrap/5.3.8/css/bootstrap.min.css"),
                     resource("report.css"), resource("game.css"));
             stage(pending, directory.resolve(STYLESHEET), css);
+            stage(pending, directory.resolve(TABLE_SORT), resource("table-sort.js"));
             for (var location : locations) {
                 var locationPage = directory.resolve(location.href());
                 var report = location.report();
                 var gameLinks = report.games().stream().collect(Collectors.toMap(Report.Game::id,
                         game -> "spiel-" + game.id() + ".html"));
                 for (var game : report.games()) {
-                    var gameContext = context(date, LOCATION_STYLESHEET, Map.of(
+                    var gameContext = context(date, LOCATION_ASSET_PREFIX, Map.of(
                             "details", GameDetails.from(game), "location", location.name(), "indexHref", indexHref,
                             "locationHref", locationPage.getFileName().toString()));
                     stage(pending, locationPage.resolveSibling(gameLinks.get(game.id())), engine.process("game.html", gameContext));
                 }
-                var locationContext = context(date, LOCATION_STYLESHEET, Map.of(
+                var locationContext = context(date, LOCATION_ASSET_PREFIX, Map.of(
                         "report", report, "slices", PieChart.slices(report), "locationName", location.name(),
                         "homeHref", indexHref, "gameLinks", gameLinks));
                 stage(pending, locationPage, engine.process("report.html", locationContext));
             }
-            stage(pending, index, engine.process("index.html", context(date, STYLESHEET, Map.of("locations", locations))));
+            stage(pending, index, engine.process("index.html", context(date, "", Map.of("locations", locations))));
             for (var file : pending) {
                 file.publish();
             }
@@ -73,11 +75,12 @@ final class ReportWriter {
         }
     }
 
-    private static Context context(LocalDate date, String stylesheet, Map<String, Object> variables) {
+    private static Context context(LocalDate date, String assetPrefix, Map<String, Object> variables) {
         var context = new Context(Locale.GERMAN, variables);
         context.setVariable("generatedDate", Formats.date(date));
         context.setVariable("generatedDateIso", date.toString());
-        context.setVariable("stylesheetHref", stylesheet);
+        context.setVariable("stylesheetHref", assetPrefix + STYLESHEET);
+        context.setVariable("tableSortHref", assetPrefix + TABLE_SORT);
         return context;
     }
 

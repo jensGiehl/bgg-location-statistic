@@ -118,6 +118,7 @@ class GenerationTest {
             var unknownLocation = locationPage(index, "Ohne Ortsangabe");
             assertTrue(Files.readString(unknownLocation).contains("Ohne Ort"));
             assertTrue(Files.readString(directory.resolve("assets/rundenbuch.css")).contains("--bs-primary:"));
+            assertTrue(Files.isRegularFile(directory.resolve("assets/table-sort.js")));
 
             String html = Files.readString(frankenthal);
             for (var value : List.of("01.04.2019", "05.06.2022", "3 Jahre, 2 Monate und 4 Tage",
@@ -129,10 +130,12 @@ class GenerationTest {
             assertTrue(html.contains("<span>Von</span><strong class=\"time-total\">01.04.2019</strong>"));
             assertTrue(html.contains("<span>Bis</span><strong class=\"time-total\">05.06.2022</strong>"));
             assertTrue(html.contains("<span>Zeitspanne</span><strong class=\"time-total\">3 Jahre, 2 Monate und 4 Tage</strong>"));
-            assertTrue(html.contains(">Spieltage</th>"));
+            assertTrue(html.contains("src=\"../../assets/table-sort.js\""));
+            assertTrue(html.contains("aria-sort=\"descending\">Spieltage</th>"));
             int firstGame = html.indexOf("href=\"spiel-13.html\">CATAN</a>");
             int secondGame = html.indexOf("href=\"spiel-9209.html\">Zug um Zug</a>");
             assertTrue(firstGame >= 0 && secondGame > firstGame);
+            assertTrue(html.substring(firstGame, secondGame).contains("data-sort-value=\"795\""));
             assertTrue(html.substring(secondGame, html.indexOf("</tr>", secondGame))
                     .contains("Längste Pause</span><span>-</span>"));
             assertTrue(html.indexOf("class=\"chart\"") < html.indexOf("class=\"game-table\""));
@@ -164,7 +167,10 @@ class GenerationTest {
             String ticketToRide = Files.readString(frankenthal.resolveSibling("spiel-9209.html"));
             assertTrue(catanFrankenthal.contains("Partien nach Jahren"));
             assertTrue(catanFrankenthal.contains("Spieltage nach Jahren"));
-            var annualRow = Pattern.compile("<th scope=\"row\">2022</th>.*?</tr>", Pattern.DOTALL).matcher(catanFrankenthal);
+            assertTrue(catanFrankenthal.contains("src=\"../../assets/table-sort.js\""));
+            assertTrue(catanFrankenthal.contains("aria-sort=\"ascending\">Jahr</th>"));
+            var annualRow = Pattern.compile("<th scope=\"row\" data-sort-value=\"2022\">2022</th>.*?</tr>", Pattern.DOTALL)
+                    .matcher(catanFrankenthal);
             assertTrue(annualRow.find());
             assertTrue(annualRow.group().contains("4 Partien") && annualRow.group().contains("1 Spieltag"));
             int durationStart = catanFrankenthal.indexOf("Dauer einzelner Spieltage");
