@@ -57,7 +57,7 @@ public record GameDetails(Report.Game game, String averageDuration, DurationStat
 
     public record PlayerHighlight(String names, String countLabel) {}
 
-    static GameDetails from(Report.Game game, Set<String> mostPlaysExcludedNames) {
+    static GameDetails from(Report.Game game, Set<String> mostPlaysExcludedNames, Set<String> mostWinsExcludedNames) {
         var entries = game.entries();
         var calendar = entries.stream().collect(Collectors.groupingBy(Report.Entry::date, TreeMap::new, Collectors.toList()));
         var days = calendar.entrySet().stream().map(day -> playedDay(day.getKey(), day.getValue())).toList();
@@ -74,7 +74,8 @@ public record GameDetails(Report.Game game, String averageDuration, DurationStat
                 .map(person -> new Player(person.name(), person.rounds(), person.history().stream()
                         .filter(Report.Participation::won).count()))
                 .toList();
-        var winners = players.stream().filter(player -> player.wins() > 0).toList();
+        var winners = players.stream().filter(player -> player.wins() > 0 && !mostWinsExcludedNames.contains(player.name()))
+                .toList();
         var eligiblePlayers = players.stream().filter(player -> !mostPlaysExcludedNames.contains(player.name())).toList();
         var winLeaders = leadingPlayers(winners, Player::wins, Player::winLabel);
         var playLeaders = leadingPlayers(eligiblePlayers, Player::rounds, Player::roundsLabel);

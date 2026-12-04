@@ -37,7 +37,8 @@ public class RundenbuchApplication {
             var generationDate = LocalDate.now(reportClock);
             var source = new PlaySource(client);
             var locations = source.load(settings, generationDate);
-            new ReportWriter().write(locations, settings.output(), generationDate, settings.mostPlaysExcludedNames());
+            new ReportWriter().write(locations, settings.output(), generationDate,
+                    settings.mostPlaysExcludedNames(), settings.mostWinsExcludedNames());
         };
     }
 }

@@ -10,6 +10,8 @@ bgg:
   most-plays-excluded-names:
     - Jens
     - Anonymous player
+  most-wins-excluded-names:
+    - Anonymous player
   names:
     "[Jochen (Frankenthal)]": Jochen
     "[Torben (Nachbar von Jochen)]": Torben

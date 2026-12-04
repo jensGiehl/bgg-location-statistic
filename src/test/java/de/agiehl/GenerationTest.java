@@ -47,16 +47,17 @@ class GenerationTest {
             var plays = query.contains("page=1") ? """
                     <play id="101" date="2022-06-05" quantity="2" length="1450" location="Frankenthal (Jochen)">
                       <item objectid="13" name="CATAN"/><players><player name="Jochen (Frankenthal)" color="Team: Rot &amp; Gold"/>
-                      <player name="Jochen"/><player name="Torben (Nachbar von Jochen)"/>
+                      <player name="Jochen" win="1"/><player name="Torben (Nachbar von Jochen)"/>
                       <player name="Georg (Freundeskreis Jochen)" win="0" color="Nord"/><player name="Georg" win="1"/>
                       <player name="Tim (Freundeskreis Jochen)" win="0" color=" "/>
                       <player name="Jens G." win="1"/><player name="Anonymous player" win="1"/></players></play>
                     <play id="105" date="2022-06-05" quantity="1" length="45" location="Frankenthal (Jochen)">
-                      <item objectid="13" name="CATAN"/></play>
+                      <item objectid="13" name="CATAN"/><players><player name="Anonymous player" win="1"/></players></play>
                     <play id="106" date="2022-06-05" quantity="1" location="Frankenthal (Jochen)">
                       <item objectid="13" name="CATAN"/></play>
                     <play date="2022-06-05" quantity="5" length="50" location="Frankenthal (Jochen)">
-                      <item objectid="9209" name="Zug um Zug"/><players><player name="Anna &amp; Co."/><player name="Tim"/></players></play>
+                      <item objectid="9209" name="Zug um Zug"/><players><player name="Anna &amp; Co."/><player name="Tim"/>
+                      <player name="Anonymous player" win="1"/></players></play>
                     <play id="103" date="1998-12-31" quantity="1" length="100" location="Anderswo (Alt)">
                       <item objectid="13" name="CATAN"/></play>
                     <play id="107" date="2022-06-05" quantity="1" location="Anderswo (A &amp; B)">
@@ -68,7 +69,7 @@ class GenerationTest {
                     """ : query.contains("page=2") ? """
                     <play id="102" date="2019-04-01" quantity="1" length="63" location="Frankenthal (Jochen)">
                       <item objectid="13" name="CATAN"/><players><player name="Jens G." win="1"/>
-                      <player name="Anonymous player" win="1"/><player name="Jochen"/>
+                      <player name="Anonymous player" win="1"/><player name="Jochen" win="1"/>
                       <player username="Lea"/><player name="Tim" win="1"/></players></play>
                     <play id="104" date="2020-04-01" quantity="1" location="Frankenthal (Ellen &amp; Jochen)">
                       <item objectid="13" name="CATAN"/></play>
@@ -108,6 +109,7 @@ class GenerationTest {
                 var settings = context.getBean(ReportSettings.class);
                 assertEquals("JensG", settings.username());
                 assertEquals(Set.of("Jens", "Anonymous player"), settings.mostPlaysExcludedNames());
+                assertEquals(Set.of("Anonymous player"), settings.mostWinsExcludedNames());
                 Map.of(
                         "DM Headquarter (Karlsruhe)", "DM Karlsruhe",
                         "Einhausen (Mehlhorn)", "Einhausen",
@@ -192,7 +194,7 @@ class GenerationTest {
             assertTrue(catanFrankenthal.contains("src=\"../../assets/table-sort.js\""));
             assertTrue(catanFrankenthal.contains("aria-sort=\"ascending\">Jahr</th>"));
             var highlights = section(catanFrankenthal, "aria-label=\"Bestwerte\"");
-            assertTrue(Pattern.compile("Meiste Siege</span>\\s*<strong class=\"time-total\">Anonymous player, Jens</strong>"
+            assertTrue(Pattern.compile("Meiste Siege</span>\\s*<strong class=\"time-total\">Jens, Jochen</strong>"
                     + "\\s*<span>2 Einträge mit Sieg</span>")
                     .matcher(highlights).find());
             assertTrue(Pattern.compile("Meiste gespielte Partien</span>\\s*<strong class=\"time-total\">Jochen, Tim</strong>"
@@ -226,7 +228,7 @@ class GenerationTest {
             var noPlayers = Files.readString(unknownLocation.resolveSibling("spiel-999.html"));
             assertTrue(noPlayers.contains("Für diese Spieltage sind keine Zeiten erfasst."));
             var noPlayerHighlights = section(noPlayers, "aria-label=\"Bestwerte\"");
-            assertTrue(noPlayerHighlights.contains("Keine Siege erfasst"));
+            assertTrue(noPlayerHighlights.contains("Keine gewerteten Siege"));
             assertTrue(noPlayerHighlights.contains("Keine gewerteten Teilnahmen"));
             assertTrue(noPlayerHighlights.contains("datetime=\"2022-06-05\""));
             for (var id : List.of(101, 102, 104, 105, 106)) {
@@ -244,6 +246,9 @@ class GenerationTest {
             assertTrue(catanElsewhere.contains("31.12.1998 bis 05.06.2022"));
             assertFalse(catanElsewhere.contains("/play/details/101"));
             assertFalse(ticketToRide.contains("/play/details/"));
+            var ticketToRideHighlights = section(ticketToRide, "aria-label=\"Bestwerte\"");
+            assertTrue(ticketToRideHighlights.contains("Keine gewerteten Siege"));
+            assertTrue(ticketToRideHighlights.contains("<strong class=\"time-total\">Anna &amp; Co., Tim</strong>"));
             assertTrue(catanFrankenthal.contains("href=\"index.html\">Zum Ortsbericht</a>"));
             assertTrue(html.contains("href=\"../../Ortsindex%20%231.html\">Alle Spielorte</a>"));
             assertTrue(catanFrankenthal.contains("href=\"../../assets/rundenbuch.css\""));
@@ -261,7 +266,7 @@ class GenerationTest {
     @Test
     void rendersAnEmptySelectionAndSingleGameChart() throws IOException {
         var output = directory.resolve("empty.html");
-        new ReportWriter().write(List.of(), output, LocalDate.of(2023, 6, 4), Set.of());
+        new ReportWriter().write(List.of(), output, LocalDate.of(2023, 6, 4), Set.of(), Set.of());
         assertTrue(Files.readString(output).contains("keinen Spielort mit mindestens zwei Spieltagen"));
         var entry = new Report.Entry(null, LocalDate.parse("2026-01-01"), 13, "CATAN", 3, 0,
                 List.of(new Report.Participant("Jochen", false, List.of())));

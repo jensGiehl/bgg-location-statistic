@@ -43,7 +43,7 @@
         <span>Meiste Siege</span>
         <strong class="time-total" th:if="${winLeaders != null}" th:text="${winLeaders.names()}"></strong>
         <span th:if="${winLeaders != null}" th:text="${winLeaders.countLabel()}"></span>
-        <span th:if="${winLeaders == null}">Keine Siege erfasst</span>
+        <span th:if="${winLeaders == null}">Keine gewerteten Siege</span>
       </div>
     </div>
     <div class="col">

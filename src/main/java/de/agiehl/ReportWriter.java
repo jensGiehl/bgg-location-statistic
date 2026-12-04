@@ -35,8 +35,8 @@ final class ReportWriter {
         }
     }
 
-    void write(List<LocationReport> locations, Path output, LocalDate date, Set<String> mostPlaysExcludedNames)
-            throws IOException {
+    void write(List<LocationReport> locations, Path output, LocalDate date,
+               Set<String> mostPlaysExcludedNames, Set<String> mostWinsExcludedNames) throws IOException {
         var resolver = new ClassLoaderTemplateResolver();
         resolver.setCharacterEncoding(StandardCharsets.UTF_8.name());
         var engine = new TemplateEngine();
@@ -56,8 +56,9 @@ final class ReportWriter {
                 var gameLinks = report.games().stream().collect(Collectors.toMap(Report.Game::id,
                         game -> "spiel-" + game.id() + ".html"));
                 for (var game : report.games()) {
+                    var details = GameDetails.from(game, mostPlaysExcludedNames, mostWinsExcludedNames);
                     var gameContext = context(date, LOCATION_ASSET_PREFIX, Map.of(
-                            "details", GameDetails.from(game, mostPlaysExcludedNames), "location", location.name(),
+                            "details", details, "location", location.name(),
                             "indexHref", indexHref, "locationHref", locationPage.getFileName().toString()));
                     stage(pending, locationPage.resolveSibling(gameLinks.get(game.id())), engine.process("game.html", gameContext));
                 }
