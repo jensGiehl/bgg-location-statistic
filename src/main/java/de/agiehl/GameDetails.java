@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
+import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 
 public record GameDetails(Report.Game game, String averageDuration, DurationStats durationStats,
                           DurationStats dayDurationStats, List<PlayedDay> timedDays, List<Year> years,
                           long peakYearCount, List<Player> players, List<Report.Entry> plays,
-                          Player topWinner, Player mostActivePlayer, PlayedDay busiestDay, List<Timeline.Year> timeline) {
+                          PlayerHighlight winLeaders, PlayerHighlight playLeaders, PlayedDay busiestDay,
+                          List<Timeline.Year> timeline) {
     public record DurationStats(int sampleSize, String shortest, String median, String longest) {
         public String sampleLabel(String singular, String plural) {
             return Formats.unit(sampleSize, singular, plural);
@@ -52,6 +55,8 @@ public record GameDetails(Report.Game game, String averageDuration, DurationStat
         }
     }
 
+    public record PlayerHighlight(String names, String countLabel) {}
+
     static GameDetails from(Report.Game game, Set<String> mostPlaysExcludedNames) {
         var entries = game.entries();
         var calendar = entries.stream().collect(Collectors.groupingBy(Report.Entry::date, TreeMap::new, Collectors.toList()));
@@ -69,10 +74,10 @@ public record GameDetails(Report.Game game, String averageDuration, DurationStat
                 .map(person -> new Player(person.name(), person.rounds(), person.history().stream()
                         .filter(Report.Participation::won).count()))
                 .toList();
-        var topWinner = players.stream().filter(player -> player.wins() > 0)
-                .min(Comparator.comparingLong(Player::wins).reversed().thenComparing(Player::name)).orElse(null);
-        var mostActivePlayer = players.stream().filter(player -> !mostPlaysExcludedNames.contains(player.name()))
-                .findFirst().orElse(null);
+        var winners = players.stream().filter(player -> player.wins() > 0).toList();
+        var eligiblePlayers = players.stream().filter(player -> !mostPlaysExcludedNames.contains(player.name())).toList();
+        var winLeaders = leadingPlayers(winners, Player::wins, Player::winLabel);
+        var playLeaders = leadingPlayers(eligiblePlayers, Player::rounds, Player::roundsLabel);
         var busiestDay = days.stream().max(Comparator.comparingLong(PlayedDay::rounds).thenComparing(PlayedDay::date))
                 .orElseThrow();
 
@@ -89,8 +94,20 @@ public record GameDetails(Report.Game game, String averageDuration, DurationStat
                 .mapToLong(Report.Entry::minutes).sorted().toArray();
         var dayMinutes = timedDays.stream().mapToLong(PlayedDay::minutes).sorted().toArray();
         return new GameDetails(game, averageDuration, durationStats(singleRoundMinutes), durationStats(dayMinutes),
-                timedDays, years, peakYearCount, players, plays, topWinner, mostActivePlayer, busiestDay,
+                timedDays, years, peakYearCount, players, plays, winLeaders, playLeaders, busiestDay,
                 Timeline.build(calendar, Map.of()));
+    }
+
+    private static PlayerHighlight leadingPlayers(List<Player> candidates, ToLongFunction<Player> count,
+                                                  Function<Player, String> countLabel) {
+        var maximum = candidates.stream().mapToLong(count).max();
+        if (maximum.isEmpty()) {
+            return null;
+        }
+        long bestCount = maximum.getAsLong();
+        var leaders = candidates.stream().filter(player -> count.applyAsLong(player) == bestCount).toList();
+        var names = leaders.stream().map(Player::name).sorted().collect(Collectors.joining(", "));
+        return new PlayerHighlight(names, countLabel.apply(leaders.getFirst()));
     }
 
     private static PlayedDay playedDay(LocalDate date, List<Report.Entry> entries) {

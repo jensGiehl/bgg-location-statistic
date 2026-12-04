@@ -37,21 +37,21 @@
     <div class="metric"><span>Ø Dauer pro Eintrag mit Zeitangabe</span><strong class="time-total" th:text="${details.averageDuration()}"></strong></div>
   </section>
   <section class="detail-highlights row row-cols-1 row-cols-sm-3 g-3 mt-0" aria-label="Bestwerte"
-           th:with="winner=${details.topWinner()},activePlayer=${details.mostActivePlayer()},day=${details.busiestDay()}">
+           th:with="winLeaders=${details.winLeaders()},playLeaders=${details.playLeaders()},day=${details.busiestDay()}">
     <div class="col">
       <div class="metric h-100 justify-content-start">
         <span>Meiste Siege</span>
-        <strong class="time-total" th:if="${winner != null}" th:text="${winner.name()}"></strong>
-        <span th:if="${winner != null}" th:text="${winner.winLabel()}"></span>
-        <span th:if="${winner == null}">Keine Siege erfasst</span>
+        <strong class="time-total" th:if="${winLeaders != null}" th:text="${winLeaders.names()}"></strong>
+        <span th:if="${winLeaders != null}" th:text="${winLeaders.countLabel()}"></span>
+        <span th:if="${winLeaders == null}">Keine Siege erfasst</span>
       </div>
     </div>
     <div class="col">
       <div class="metric h-100 justify-content-start">
         <span>Meiste gespielte Partien</span>
-        <strong class="time-total" th:if="${activePlayer != null}" th:text="${activePlayer.name()}"></strong>
-        <span th:if="${activePlayer != null}" th:text="${activePlayer.roundsLabel()}"></span>
-        <span th:if="${activePlayer == null}">Keine gewerteten Teilnahmen</span>
+        <strong class="time-total" th:if="${playLeaders != null}" th:text="${playLeaders.names()}"></strong>
+        <span th:if="${playLeaders != null}" th:text="${playLeaders.countLabel()}"></span>
+        <span th:if="${playLeaders == null}">Keine gewerteten Teilnahmen</span>
       </div>
     </div>
     <div class="col">
